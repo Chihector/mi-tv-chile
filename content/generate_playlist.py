@@ -52,6 +52,24 @@ CATEGORY_MAP = {
 
 APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
 
+# Canales nacionales clasicos: siempre incluidos y al principio de la grilla
+PRIORITY_IDS = [
+    "TVN.cl@SD",
+    "ChileVision.cl@SD",
+    "Mega.cl@SD",
+    "Canal13.cl@SD",
+    "LaRed.cl@SD",
+    "TVPlus.cl@SD",
+    "24Horas.cl@SD",
+    "T13EnVivo.cl@SD",
+    "TVChile.cl@SD",
+    "ADNTV.cl@SD",
+    "MegaFiccion.cl@SD",
+    "MeganoticiasAhora.cl@SD",
+    "Mega2.cl@SD",
+    "TVN3.cl@SD",
+]
+
 # Senales de pago redistribuidas en listas publicas: se excluyen por legalidad y estabilidad.
 PAY_TV_PATTERNS = re.compile(
     r"(?i)(?:^|[^a-z])(?:espn|foxsports|fox sports|dsports|tntsports|tnt sports"
@@ -263,18 +281,47 @@ def deduplicate(canales: Iterable[Canal]) -> list[Canal]:
     return sorted(best.values(), key=lambda c: (c.categoria, c.nombre.casefold()))
 
 
+def priority_rank(canal: Canal) -> int:
+    key = canal.tvg_id.casefold()
+    for idx, pid in enumerate(PRIORITY_IDS):
+        if key == pid.casefold() or key.startswith(pid.split("@")[0].casefold() + "@"):
+            return idx
+    return len(PRIORITY_IDS)
+
+
+def sort_for_app(canales: list[Canal]) -> list[Canal]:
+    """Nacionales clasicos primero, luego resto de Chile, luego otras categorias."""
+    return sorted(
+        canales,
+        key=lambda c: (
+            0 if "Canales de Chile" in c.categorias else 1,
+            priority_rank(c),
+            c.nombre.casefold(),
+        ),
+    )
+
+
 def limit_by_category(canales: list[Canal], limits: dict[str, int]) -> list[Canal]:
     counts = Counter()
+    ordered = sort_for_app(canales)
     out = []
-    for canal in canales:
+    # 1) Todos los canales chilenos sin recorte, con los clasicos al frente
+    for canal in ordered:
+        if "Canales de Chile" in canal.categorias:
+            out.append(canal)
+            for c in canal.categorias:
+                counts[c] += 1
+    # 2) Resto de categorias con topes (contenido complementario)
+    for canal in ordered:
+        if "Canales de Chile" in canal.categorias:
+            continue
         for cat in canal.categorias:
-            cap = limits.get(cat, 25)
-            if counts[cat] < cap:
+            if counts[cat] < limits.get(cat, 25):
                 out.append(canal)
                 for c in canal.categorias:
                     counts[c] += 1
                 break
-    return out
+    return sort_for_app(out)
 
 
 def render_m3u(canales: list[Canal]) -> str:
@@ -345,23 +392,23 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
     final = limit_by_category(
         dedup,
         {
-            "Canales de Chile": 90,
-            "Películas": 45,
-            "Monitos": 45,
-            "Fútbol y Deportes": 20,
-            "Noticias": 20,
-            "Series": 20,
-            "Entretenimiento": 20,
-            "Documentales": 12,
-            "Música": 12,
-            "General": 25,
+            "Canales de Chile": 120,
+            "Películas": 25,
+            "Monitos": 25,
+            "Fútbol y Deportes": 15,
+            "Noticias": 12,
+            "Series": 12,
+            "Entretenimiento": 12,
+            "Documentales": 10,
+            "Música": 10,
+            "General": 15,
         },
     )
     m3u = render_m3u(final)
     meta = {
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sources": sources,
-        "counts": dict(Counter(c.categoria for c in final)),
+        "counts": dict(Counter(cat for c in final for cat in c.categorias)),
         "total": len(final),
         "sha256": hashlib.sha256(m3u.encode("utf-8")).hexdigest(),
     }
@@ -388,7 +435,7 @@ def main() -> int:
         "defaultHeaders": {
             "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)",
         },
-        "categories": list(dict.fromkeys(CATEGORY_MAP.values())) + ["Canales de Chile"],
+        "categories": ["Canales de Chile"] + list(dict.fromkeys(CATEGORY_MAP.values())),
         "generator": meta,
     }
     args.config.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

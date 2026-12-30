@@ -95,6 +95,18 @@ class TestGenerator(unittest.TestCase):
         with self.assertRaises(ValueError):
             gp.download("http://ejemplo.cl/lista.m3u")
 
+    def test_nacionales_clasicos_prioritarios_y_primero(self):
+        chile = "\n".join(
+            f'#EXTINF:-1 tvg-id="{tid}.cl@SD" group-title="General",Canal {tid}\nhttps://cdn.cl/{tid}.m3u8'
+            for tid in ["PucónTV", "TVN", "AysénTV", "ChileVision", "Mega", "Canal13", "LaRed", "TVPlus"]
+        )
+        final = gp.limit_by_category(gp.parse_playlist(chile), {"Canales de Chile": 120})
+        ids = [c.tvg_id for c in final]
+        self.assertEqual(ids[:6], ["TVN.cl@SD", "ChileVision.cl@SD", "Mega.cl@SD",
+                                   "Canal13.cl@SD", "LaRed.cl@SD", "TVPlus.cl@SD"])
+        self.assertIn("PucónTV.cl@SD", ids)
+        self.assertIn("AysénTV.cl@SD", ids)
+
     def test_network_security_config_acotado_y_escapado(self):
         canales = gp.parse_playlist(SAMPLE, source="test")
         hosts = gp.http_hosts(canales)

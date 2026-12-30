@@ -5,6 +5,7 @@
     "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)"
   },
   "categories": [
+    "Canales de Chile",
     "Películas",
     "Monitos",
     "Fútbol y Deportes",
@@ -13,28 +14,28 @@
     "Entretenimiento",
     "Documentales",
     "Música",
-    "General",
-    "Canales de Chile"
+    "General"
   ],
   "generator": {
-    "generatedAt": "2026-12-30T15:33:24+00:00",
+    "generatedAt": "2026-12-30T16:50:43+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
       "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u"
     },
     "counts": {
-      "Canales de Chile": 46,
-      "Documentales": 22,
-      "Entretenimiento": 43,
+      "General": 73,
+      "Canales de Chile": 181,
+      "Noticias": 13,
+      "Series": 13,
+      "Documentales": 10,
+      "Música": 25,
+      "Entretenimiento": 14,
+      "Monitos": 25,
       "Fútbol y Deportes": 5,
-      "General": 45,
-      "Monitos": 45,
-      "Música": 4,
-      "Noticias": 10,
-      "Películas": 56
+      "Películas": 25
     },
-    "total": 276,
-    "sha256": "fc6933f6d0a854cb8d74c65508e5ff14782d49b371200b9b7a9111530b1bbadb"
+    "total": 242,
+    "sha256": "cbd1b4f7a976db80f188bc635225b4c5730960ca0b12d388a0b136951ac48606"
   }
 }
