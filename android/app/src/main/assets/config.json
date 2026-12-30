@@ -1,0 +1,40 @@
+{
+  "playlistUrl": "https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u",
+  "refreshIntervalMin": 30,
+  "defaultHeaders": {
+    "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)"
+  },
+  "categories": [
+    "Películas",
+    "Monitos",
+    "Fútbol y Deportes",
+    "Noticias",
+    "Series",
+    "Entretenimiento",
+    "Documentales",
+    "Música",
+    "General",
+    "Canales de Chile"
+  ],
+  "generator": {
+    "generatedAt": "2026-12-30T15:33:24+00:00",
+    "sources": {
+      "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
+      "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
+      "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u"
+    },
+    "counts": {
+      "Canales de Chile": 46,
+      "Documentales": 22,
+      "Entretenimiento": 43,
+      "Fútbol y Deportes": 5,
+      "General": 45,
+      "Monitos": 45,
+      "Música": 4,
+      "Noticias": 10,
+      "Películas": 56
+    },
+    "total": 276,
+    "sha256": "fc6933f6d0a854cb8d74c65508e5ff14782d49b371200b9b7a9111530b1bbadb"
+  }
+}

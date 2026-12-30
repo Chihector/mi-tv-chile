@@ -1,0 +1,45 @@
+name: Refrescar lista de canales
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # cada 6 horas (UTC)
+  workflow_dispatch:        # permite ejecutarlo a mano desde GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Pruebas del generador
+        run: PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v
+
+      - name: Regenerar lista y whitelist
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python content/generate_playlist.py \
+            --playlist-url "https://raw.githubusercontent.com/${{ github.repository }}/main/content/canales.m3u" \
+            --ns-config android/app/src/main/res/xml/network_security_config.xml
+
+      - name: Publicar cambios si hay nuevos enlaces
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/canales.m3u content/config.json android/app/src/main/res/xml/network_security_config.xml
+          if git diff --cached --quiet -- content/canales.m3u android/app/src/main/res/xml/network_security_config.xml; then
+            echo "Sin cambios utiles en la lista; no se crea commit."
+            git reset -q
+          else
+            git commit -m "chore: refrescar lista de canales ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push
+          fi

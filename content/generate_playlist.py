@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""Genera un canales.m3u curado, en espanol y con categorias fijas para la app IPTV.
+
+Fuentes: listas publicas de iptv-org (solo enlaces, no alojan video).
+El generador descarga, filtra, deduplica y escribe el archivo que publicaras en tu repo.
+No requiere dependencias externas (solo Python 3.10+).
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import hashlib
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+
+SOURCES = {
+    "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
+    "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
+    "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
+}
+
+MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024  # 12 MB por fuente
+REQUEST_TIMEOUT = 25
+
+# Categorias de la app, en orden de prioridad para group-title multiples ("Cine;Series")
+CATEGORY_MAP = {
+    "Cine": "Películas",
+    "Clásicos": "Películas",
+    "Animación": "Monitos",
+    "Infantil": "Monitos",
+    "Familiar": "Monitos",
+    "Deportes": "Fútbol y Deportes",
+    "Noticias": "Noticias",
+    "Series": "Series",
+    "Comedia": "Entretenimiento",
+    "Entretenimiento": "Entretenimiento",
+    "Documental": "Documentales",
+    "Música": "Música",
+    "Cultura": "Documentales",
+    "General": "General",
+}
+
+APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
+
+# Senales de pago redistribuidas en listas publicas: se excluyen por legalidad y estabilidad.
+PAY_TV_PATTERNS = re.compile(
+    r"(?i)(?:^|[^a-z])(?:espn|foxsports|fox sports|dsports|tntsports|tnt sports"
+    r"|dazn|movistar|canal\+|star\+|sky sports|eurosport|nbc sports|cbs sports"
+    r"|golf channel|nba tv|mlb network|bein sports(?! xtra)|claro video)"
+)
+
+BAD_NAME_PATTERNS = re.compile(
+    r"(?i)(?:geo-blocked|not 24/7|\bxxx\b|\badult\b|\bnsfw\b)"
+)
+
+# Fuentes legales/gratuitas de futbol en espanol que si se conservan en la categoria deportes
+ALLOWED_SPORTS = re.compile(
+    r"(?i)(?:fifaplus|beinsportsxtra|clarosports|crtv\.cl|"
+    r"elcanaldelfutbol|deportes13|canal13|tvn|chilevision|mega\b)"
+)
+
+ATTR_RE = re.compile(r"""([\w-]+)="([^"]*)""")
+NAME_RE = re.compile(r"[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ _\-().&/+:¡!¿?,'’]", re.UNICODE)
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+@dataclass
+class Canal:
+    tvg_id: str
+    nombre: str
+    logo: str
+    categorias: list[str]
+    url: str
+    headers: dict[str, str] = field(default_factory=dict)
+    source: str = ""
+
+    @property
+    def categoria(self) -> str:
+        return self.categorias[0] if self.categorias else "General"
+
+    @property
+    def dedup_key(self) -> str:
+        base = self.tvg_id or self.nombre.casefold()
+        return re.sub(r"@.*$", "", base).strip().casefold()
+
+
+def clean_raw(value: str, limit: int = 500) -> str:
+    """Elimina saltos de linea, caracteres de control y comillas (previene inyeccion M3U)."""
+    value = CONTROL_RE.sub("", value).replace('"', "").replace("\r", "").replace("\n", "")
+    return value.strip()[:limit]
+
+
+def clean_attr(value: str, limit: int = 300) -> str:
+    """Para nombres y atributos de texto (no URLs ni cabeceras)."""
+    return NAME_RE.sub("", clean_raw(value, limit)).strip()[:limit]
+
+
+def is_allowed_url(url: str, allow_http: bool = True) -> bool:
+    """Valida esquema y evita credenciales embebidas o caracteres de control."""
+    if not url or CONTROL_RE.search(url):
+        return False
+    schemes = ("https://", "http://") if allow_http else ("https://",)
+    if not url.startswith(schemes):
+        return False
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    if parsed.scheme not in (("https", "http") if allow_http else ("https",)):
+        return False
+    if not parsed.hostname or parsed.username or parsed.password:
+        return False
+    return True
+
+
+def parse_extinf(line: str) -> tuple[dict[str, str], str]:
+    """Parsea #EXTINF con atributos entre comillas y nombre tras la ultima coma."""
+    if not line.startswith("#EXTINF:"):
+        raise ValueError("La linea no empieza con #EXTINF:")
+    body = line[len("#EXTINF:") :]
+    # El nombre va despues de la PRIMERA coma fuera de comillas
+    in_quotes = False
+    name_idx = -1
+    for i, ch in enumerate(body):
+        if ch == '"':
+            in_quotes = not in_quotes
+        elif ch == "," and not in_quotes:
+            name_idx = i
+            break
+    if name_idx < 0:
+        raise ValueError("#EXTINF sin nombre")
+    attrs = {k: v for k, v in ATTR_RE.findall(body[:name_idx])}
+    nombre = clean_attr(body[name_idx + 1 :], limit=120)
+    attrs = {k: clean_raw(v) for k, v in attrs.items()}
+    return attrs, nombre
+
+
+def map_categories(attrs: dict[str, str], nombre: str) -> list[str]:
+    """Devuelve una o mas categorias de la app (p. ej. Peliculas + Canales de Chile)."""
+    raw = attrs.get("group-title", "")
+    parts = [p.strip() for p in raw.split(";") if p.strip()]
+    cats: list[str] = []
+    for part in parts:
+        cat = CATEGORY_MAP.get(part) or (part if part in APP_CATEGORIES else None)
+        if cat:
+            if cat == "Fútbol y Deportes" and not is_allowed_sport(attrs, nombre):
+                continue
+            if cat not in cats:
+                cats.append(cat)
+    es_chile = ".cl@" in attrs.get("tvg-id", "").lower()
+    if es_chile and "Canales de Chile" not in cats:
+        cats.append("Canales de Chile")
+    return cats
+
+
+def is_allowed_sport(attrs: dict[str, str], nombre: str) -> bool:
+    key = f"{attrs.get('tvg-id', '')} {nombre}"
+    if PAY_TV_PATTERNS.search(key):
+        return False
+    return bool(ALLOWED_SPORTS.search(key))
+
+
+def should_exclude(attrs: dict[str, str], nombre: str, url: str) -> str | None:
+    combined = f"{attrs.get('tvg-id', '')} {nombre}"
+    if BAD_NAME_PATTERNS.search(combined):
+        return "geo-blocked/no-24x7/adulto"
+    if PAY_TV_PATTERNS.search(combined) and not re.search(r"(?i)bein sports xtra", combined):
+        return "senal-de-pago"
+    if not is_allowed_url(url):
+        return "url-invalida"
+    return None
+
+
+def parse_playlist(text: str, source: str = "") -> list[Canal]:
+    """Parsea un M3U remoto y devuelve canales curados."""
+    text = text.lstrip("\ufeff")
+    lines = [ln.strip() for ln in text.splitlines()]
+    pending: tuple[dict[str, str], str] | None = None
+    headers: dict[str, str] = {}
+    canales: list[Canal] = []
+
+    def flush(url: str) -> None:
+        nonlocal pending, headers
+        if pending is None:
+            headers = {}
+            return
+        attrs, nombre = pending
+        reason = should_exclude(attrs, nombre, url)
+        categorias = map_categories(attrs, nombre)
+        if reason is None and categorias and nombre:
+            canales.append(
+                Canal(
+                    tvg_id=attrs.get("tvg-id", ""),
+                    nombre=nombre,
+                    logo=attrs.get("tvg-logo", ""),
+                    categorias=categorias,
+                    url=url,
+                    headers=dict(headers),
+                    source=source,
+                )
+            )
+        pending = None
+        headers = {}
+
+    for line in lines:
+        if not line or line.startswith("#EXTM3U"):
+            continue
+        if line.startswith("#EXTINF:"):
+            flush("")
+            try:
+                pending = parse_extinf(line)
+            except ValueError:
+                pending = None
+            # Cabeceras HTTP declaradas en el propio #EXTINF
+            headers = {}
+            if pending:
+                if pending[0].get("http-user-agent"):
+                    headers["User-Agent"] = clean_raw(pending[0]["http-user-agent"], 300)
+                if pending[0].get("http-referrer"):
+                    headers["Referer"] = clean_raw(pending[0]["http-referrer"], 300)
+        elif line.startswith("#KODIPROP:"):
+            kv = line[len("#KODIPROP:") :].split("=", 1)
+            if len(kv) == 2 and kv[0].startswith("http-"):
+                headers[kv[0][5:]] = clean_raw(kv[1], 300)
+        elif line.startswith("#"):
+            continue
+        else:
+            flush(line)
+    flush("")
+    return canales
+
+
+def score(canal: Canal) -> tuple:
+    """Prioriza HTTPS, logo, cabeceras y nombre sin resolucion redundante."""
+    return (
+        1 if canal.url.startswith("https://") else 0,
+        1 if canal.logo else 0,
+        1 if canal.headers else 0,
+        1 if canal.source == "chile" else 0,
+        -len(canal.nombre),
+    )
+
+
+def deduplicate(canales: Iterable[Canal]) -> list[Canal]:
+    best: dict[str, Canal] = {}
+    for canal in canales:
+        key = canal.dedup_key
+        if not key:
+            continue
+        prev = best.get(key)
+        if prev is None or score(canal) > score(prev):
+            best[key] = canal
+    return sorted(best.values(), key=lambda c: (c.categoria, c.nombre.casefold()))
+
+
+def limit_by_category(canales: list[Canal], limits: dict[str, int]) -> list[Canal]:
+    counts = Counter()
+    out = []
+    for canal in canales:
+        for cat in canal.categorias:
+            cap = limits.get(cat, 25)
+            if counts[cat] < cap:
+                out.append(canal)
+                for c in canal.categorias:
+                    counts[c] += 1
+                break
+    return out
+
+
+def render_m3u(canales: list[Canal]) -> str:
+    lines = ["#EXTM3U"]
+    for canal in canales:
+        if canal.headers:
+            for k, v in canal.headers.items():
+                lines.append(f"#KODIPROP:http-{clean_raw(k.lower(), 40)}={clean_raw(v, 300)}")
+        lines.append(f"#EXTGRP:{canal.categoria}")
+        attrs = [f'tvg-id="{clean_raw(canal.tvg_id)}"' if canal.tvg_id else ""]
+        if canal.logo and is_allowed_url(canal.logo):
+            attrs.append(f'tvg-logo="{clean_raw(canal.logo, 400)}"')
+        attrs.append(f'group-title="{";".join(clean_attr(c) for c in canal.categorias)}"')
+        lines.append(f"#EXTINF:-1 {' '.join(a for a in attrs if a)},{clean_attr(canal.nombre, 120)}")
+        lines.append(clean_raw(canal.url, 600))
+    return "\n".join(lines) + "\n"
+
+
+def http_hosts(canales: Iterable[Canal]) -> list[str]:
+    hosts = set()
+    for canal in canales:
+        if canal.url.startswith("http://"):
+            host = urllib.parse.urlsplit(canal.url).hostname
+            if host:
+                hosts.add(host)
+    return sorted(hosts)
+
+
+def render_network_security_config(hosts: Iterable[str]) -> str:
+    """Genera un whitelist de cleartext acotado a los hosts HTTP de la lista curada."""
+    domains = "\n".join(
+        f"        <domain includeSubdomains=\"false\">{html.escape(h, quote=True)}</domain>"
+        for h in sorted(set(hosts))
+        if h and not any(c in h for c in '<>&"\'')
+    )
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<network-security-config>\n"
+        '    <base-config cleartextTrafficPermitted="false" />\n'
+        '    <domain-config cleartextTrafficPermitted="true">\n'
+        f"{domains}\n"
+        "    </domain-config>\n"
+        '    <debug-overrides cleartextTrafficPermitted="true" />\n'
+        "</network-security-config>\n"
+    )
+
+
+def download(url: str) -> str:
+    if not is_allowed_url(url, allow_http=False):
+        raise ValueError(f"Fuente no HTTPS o invalida: {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": "MiTV-PlaylistGenerator/1.0"})
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+        ctype = resp.headers.get("Content-Type", "")
+        if "text" not in ctype and "mpegurl" not in ctype and "octet-stream" not in ctype:
+            raise ValueError(f"Content-Type inesperado ({ctype}) para {url}")
+        raw = resp.read(MAX_DOWNLOAD_BYTES + 1)
+        if len(raw) > MAX_DOWNLOAD_BYTES:
+            raise ValueError(f"Fuente demasiado grande: {url}")
+    return raw.decode("utf-8", errors="replace")
+
+
+def generate(sources: dict[str, str]) -> tuple[str, dict]:
+    todos = []
+    for name, url in sources.items():
+        text = download(url)
+        todos.extend(parse_playlist(text, source=name))
+    dedup = deduplicate(todos)
+    final = limit_by_category(
+        dedup,
+        {
+            "Canales de Chile": 90,
+            "Películas": 45,
+            "Monitos": 45,
+            "Fútbol y Deportes": 20,
+            "Noticias": 20,
+            "Series": 20,
+            "Entretenimiento": 20,
+            "Documentales": 12,
+            "Música": 12,
+            "General": 25,
+        },
+    )
+    m3u = render_m3u(final)
+    meta = {
+        "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "sources": sources,
+        "counts": dict(Counter(c.categoria for c in final)),
+        "total": len(final),
+        "sha256": hashlib.sha256(m3u.encode("utf-8")).hexdigest(),
+    }
+    return m3u, meta
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "canales.m3u")
+    parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parent / "config.json")
+    parser.add_argument("--playlist-url", default="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/content/canales.m3u")
+    parser.add_argument("--ns-config", type=Path, help="Ruta donde escribir network_security_config.xml")
+    args = parser.parse_args()
+
+    m3u, meta = generate(SOURCES)
+    args.out.write_text(m3u, encoding="utf-8")
+    if args.ns_config:
+        canales = parse_playlist(m3u)
+        args.ns_config.parent.mkdir(parents=True, exist_ok=True)
+        args.ns_config.write_text(render_network_security_config(http_hosts(canales)), encoding="utf-8")
+    config = {
+        "playlistUrl": args.playlist_url,
+        "refreshIntervalMin": 30,
+        "defaultHeaders": {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)",
+        },
+        "categories": list(dict.fromkeys(CATEGORY_MAP.values())) + ["Canales de Chile"],
+        "generator": meta,
+    }
+    args.config.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"OK: {meta['total']} canales -> {args.out}")
+    print("Por categoria:", ", ".join(f"{k}={v}" for k, v in sorted(meta['counts'].items())))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (urllib.error.URLError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(1)
