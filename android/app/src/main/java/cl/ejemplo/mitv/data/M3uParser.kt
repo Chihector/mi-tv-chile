@@ -9,9 +9,9 @@ object M3uParser {
 
     val APP_CATEGORIES = listOf(
         "Canales de Chile",
-        "Películas",
         "Monitos",
         "Fútbol y Deportes",
+        "Películas",
         "Noticias",
         "Series",
         "Entretenimiento",

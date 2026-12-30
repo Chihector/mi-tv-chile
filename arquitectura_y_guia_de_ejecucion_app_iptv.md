@@ -203,7 +203,7 @@ El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adult
 
 **Categorías de la app** (un canal puede pertenecer a varias; `group-title` usa `;`):
 
-`Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Películas` · `Monitos` · `Fútbol y Deportes` · `Noticias` · `Series` · `Entretenimiento` · `Documentales` · `Música` · `General` · `Chile Regional` (opcional, al final).
+`Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Monitos` · `Fútbol y Deportes` · `Películas` · `Noticias` · `Series` · `Entretenimiento` · `Documentales` · `Música` · `General` · `Chile Regional` (opcional, al final).
 
 Resultado actual: **290 canales** (Canales de Chile 11, Chile Regional 168, Películas 25, Monitos 25, General 15, Entretenimiento 13, Noticias 13, Series 12, Música 11, Documentales 10, Fútbol y Deportes 4). Mega Ficción y Meganoticias Ahora se omiten (solo responden 400/403).
 

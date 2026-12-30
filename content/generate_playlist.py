@@ -52,6 +52,24 @@ CATEGORY_MAP = {
 
 APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile", "Chile Regional"}
 
+# Orden canonico de las categorias/tabs de la app:
+# Canales de Chile (nacionales), Monitos, Fútbol y Deportes, Películas,
+# Noticias, Series, Entretenimiento, Documentales, Música, General,
+# Chile Regional (opcional, al final).
+APP_CATEGORY_ORDER = [
+    "Canales de Chile",
+    "Monitos",
+    "Fútbol y Deportes",
+    "Películas",
+    "Noticias",
+    "Series",
+    "Entretenimiento",
+    "Documentales",
+    "Música",
+    "General",
+    "Chile Regional",
+]
+
 # Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
 # --omit-chile los excluye por completo si se desea un catalogo solo internacional.
 INCLUDE_CHILE = True
@@ -517,7 +535,7 @@ def main() -> int:
         "defaultHeaders": {
             "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)",
         },
-        "categories": ["Canales de Chile"] + list(dict.fromkeys(CATEGORY_MAP.values())) + ["Chile Regional"],
+        "categories": list(APP_CATEGORY_ORDER),
         "generator": meta,
     }
     args.config.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

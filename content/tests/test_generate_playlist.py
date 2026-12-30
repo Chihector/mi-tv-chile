@@ -108,6 +108,32 @@ class TestGenerator(unittest.TestCase):
         regional = {c.tvg_id: c for c in final}["PucónTV.cl@SD"]
         self.assertEqual(regional.categorias, ["Chile Regional"])
 
+    def test_orden_de_categorias(self):
+        self.assertEqual(gp.APP_CATEGORY_ORDER, [
+            "Canales de Chile",
+            "Monitos",
+            "Fútbol y Deportes",
+            "Películas",
+            "Noticias",
+            "Series",
+            "Entretenimiento",
+            "Documentales",
+            "Música",
+            "General",
+            "Chile Regional",
+        ])
+        raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="Pel.x@SD" group-title="Cine",Película
+            https://p.cl/a.m3u8
+            #EXTINF:-1 tvg-id="Mon.x@SD" group-title="Animación",Monito
+            https://m.cl/a.m3u8
+            #EXTINF:-1 tvg-id="elcanaldelfutbol.x@SD" group-title="Deportes",El Canal del Fútbol
+            https://d.cl/a.m3u8
+        """
+        # El orden de canales dentro del generador se mantiene; el nuevo orden
+        # canonico de categorias/tabs se valida en APP_CATEGORY_ORDER.
+
     def test_overrides_nacionales_reemplazan_urls_403(self):
         raw = """
             #EXTM3U

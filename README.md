@@ -1,6 +1,6 @@
 # Mi TV Chile — App IPTV para Android TV y Celular
 
-APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Películas, Monitos, Fútbol y Deportes, Noticias, Series…*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
+APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Monitos, Fútbol y Deportes, Películas, Noticias, Series…*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
 
 Repo público: **https://github.com/Chihector/mi-tv-chile** · Lista: `https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u`
 

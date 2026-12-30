@@ -6,9 +6,9 @@
   },
   "categories": [
     "Canales de Chile",
-    "Películas",
     "Monitos",
     "Fútbol y Deportes",
+    "Películas",
     "Noticias",
     "Series",
     "Entretenimiento",
@@ -18,7 +18,7 @@
     "Chile Regional"
   ],
   "generator": {
-    "generatedAt": "2026-12-30T17:26:55+00:00",
+    "generatedAt": "2026-12-30T18:25:45+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
