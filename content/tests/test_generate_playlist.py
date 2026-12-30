@@ -113,6 +113,7 @@ class TestGenerator(unittest.TestCase):
             "Fútbol y Deportes",
             "Películas",
             "Series",
+            "Música",
         ])
         raw = """
             #EXTM3U

@@ -58,9 +58,12 @@ fun HomeScreen(
     isTv: Boolean,
     isLoading: Boolean,
     error: String?,
+    isUpdatingApp: Boolean,
+    appUpdateStatus: String?,
     onSelect: (Canal) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
+    onUpdateApp: () -> Unit,
 ) {
     val categorias = remember(canales) {
         val presentes = canales.flatMap { it.categorias }.toSet()
@@ -116,11 +119,23 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
             )
-            Spacer(Modifier.width(8.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 onClick = onRefresh,
                 enabled = !isLoading,
-            ) { Text("↻ Actualizar") }
+            ) { Text("↻ Actualizar canales") }
+            TextButton(
+                onClick = onUpdateApp,
+                enabled = !isUpdatingApp,
+            ) { Text(if (isUpdatingApp) "Buscando…" else "Actualizar app") }
+        }
+        appUpdateStatus?.let { status ->
+            Text(
+                status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+            )
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(

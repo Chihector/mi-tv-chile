@@ -27,6 +27,9 @@ SOURCES = {
     "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
     "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
     "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
+    "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
+    "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
+    "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
 }
 
 MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024  # 12 MB por fuente
@@ -48,6 +51,8 @@ CATEGORY_MAP = {
     "Música": "Música",
     "Cultura": "Documentales",
     "General": "General",
+    "Music": "Música",
+    "Animation": "Monitos",
 }
 
 APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
@@ -60,6 +65,7 @@ APP_CATEGORY_ORDER = [
     "Fútbol y Deportes",
     "Películas",
     "Series",
+    "Música",
 ]
 
 # Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
@@ -480,6 +486,7 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
             "Fútbol y Deportes": 15,
             "Películas": 25,
             "Series": 12,
+            "Música": 25,
         },
     )
     m3u = render_m3u(final)

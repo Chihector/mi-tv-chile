@@ -9,14 +9,18 @@
     "Monitos",
     "Fútbol y Deportes",
     "Películas",
-    "Series"
+    "Series",
+    "Música"
   ],
   "generator": {
-    "generatedAt": "2026-12-30T18:37:12+00:00",
+    "generatedAt": "2026-12-30T22:16:16+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
-      "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u"
+      "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
+      "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
+      "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
+      "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u"
     },
     "counts": {
       "Canales de Chile": 11,
@@ -25,10 +29,11 @@
       "Documentales": 1,
       "Películas": 25,
       "Monitos": 25,
-      "Series": 12,
+      "Música": 25,
+      "Series": 13,
       "Fútbol y Deportes": 4
     },
-    "total": 74,
-    "sha256": "b6e67c0d4aaf0e0b4eed19823c34dae48312d9c87518dfd813798fea90b1228c"
+    "total": 98,
+    "sha256": "b69f10783429ce6f80f9d7cf511e1a50e8329e91b958d08e98460f6b953892dd"
   }
 }

@@ -65,7 +65,7 @@ Además, la app aplica **topes por tipo de red** (`TrackSelectionParameters`) pa
 ├── content/
 │   ├── generate_playlist.py          # descarga, filtra, deduplica y genera M3U + config + NS config
 │   ├── generate_assets.py            # genera iconos y banner PNG
-│   ├── canales.m3u                   # 74 canales curados (salida)
+│   ├── canales.m3u                   # 98 canales curados (salida)
 │   ├── config.json                   # URL del playlist, intervalo y cabeceras (salida)
 │   └── tests/test_generate_playlist.py
 └── android/
@@ -198,14 +198,17 @@ fun trackParamsFor(context: Context): TrackSelectionParameters =
 | Chile | `https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u` | Canal 13, Chilevisión, Mega, 24 Horas, señales regionales |
 | Español | `https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u` | Cine, animación, deportes y noticias en español |
 | Pluto TV (FAST oficial) | `https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u` | *Cine en español*, *Cine Adrenalina*, *Cine Terror*, *Nickelodeon en español*, *Bob Esponja*, *Avatar* |
+| Música | `https://iptv-org.github.io/iptv/categories/music.m3u` | Señales musicales (nuevos) |
+| Latinoamérica | `https://iptv-org.github.io/iptv/regions/latam.m3u` | Señales de Latinoamérica (nuevas) |
+| Animación | `https://iptv-org.github.io/iptv/categories/animation.m3u` | Animación / animes (nuevos) |
 
 El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adulto y señales de pago redistribuidas (*ESPN, Fox Sports, DSports, TNT Sports, DAZN, Movistar+…*). Para Fútbol y Deportes conserva fuentes legales/gratuitas: **FIFA+ Hispanoamérica**, **beIN SPORTS XTRA en Español**, **Claro Sports**, **CRTV Chile**, **El Canal del Fútbol**.
 
 **Categorías de la app** (un canal puede pertenecer a varias; `group-title` usa `;`):
 
-`Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Monitos` · `Fútbol y Deportes` · `Películas` · `Series`.
+`Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Monitos` · `Fútbol y Deportes` · `Películas` · `Series` · `Música`.
 
-Resultado actual: **74 canales** (Canales de Chile 11, Monitos 25, Fútbol y Deportes 4, Películas 25, Series 9). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/Música/General; Mega Ficción y Meganoticias Ahora se omiten (solo responden 400/403).
+Resultado actual: **98 canales** (Canales de Chile 11, Monitos 25, Fútbol y Deportes 4, Películas 25, Series 13 —incluye algunos canales multi-categoría—, Música 25). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/General; Mega Ficción y Meganoticias Ahora se omiten (solo responden 400/403).
 
 ### 5.2 Generador y parser
 
@@ -251,7 +254,7 @@ Esto actualiza **el contenido**, no el código Kotlin: si cambiamos la app habr�
 
 | Fase | Entregable | Verificación ejecutada |
 | --- | --- | --- |
-| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **12/12 OK**; generación real → 74 canales |
+| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **13/13 OK**; generación real → 98 canales |
 | **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **6/6 OK** |
 | **2. Catálogo** | `HomeScreen`, `ChannelCard`, `Theme`, `MainActivity` | Compilación + lint sin errores |
 | **3. Reproductor** | `PlayerScreen` con cabeceras, tope por red, respaldo y `release()` | `assembleDebug` + unit tests |
@@ -315,7 +318,7 @@ Para instalar fuera de Play Store habilita **Instalar aplicaciones desconocidas*
 
 **Verificado automáticamente:**
 
-- [x] `canales.m3u` (74 canales, 11 nacionales al frente) y `config.json` generados y parseables
+- [x] `canales.m3u` (98 canales, 11 nacionales al frente) y `config.json` generados y parseables
 - [x] Manifiesto dual + banner + `network_security_config.xml` acotado
 - [x] Catálogo con pestañas, búsqueda, logos y foco D-Pad persistente
 - [x] Reproductor con cabeceras, tope por red, respaldo de URL y `release()`

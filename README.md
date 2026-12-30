@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **74 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, seguidos de *Monitos* (25), *Fútbol y Deportes* (4), *Películas* (25) y *Series* (9). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/Música/General.
+Salida actual: **98 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, seguidos de *Monitos* (25), *Fútbol y Deportes* (4), *Películas* (25), *Series* (13, incluye algunos canales multi-categoría) y *Música* (25, nueva sección con `categories/music.m3u`). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/General.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
@@ -55,7 +55,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## 4. Pruebas automatizadas
 
 ```bash
-PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v   # 12 pruebas
+PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v   # 13 pruebas
 cd android && ./gradlew :app:testDebugUnitTest                            # 6 pruebas Kotlin
 ```
 

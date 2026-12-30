@@ -3,6 +3,7 @@ agp = "9.4.1"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.1"
+androidxCore = "1.16.0"
 media3 = "1.11.2"
 okhttp = "5.5.1"
 coil = "2.7.0"
@@ -13,6 +14,7 @@ junit = "4.13.2"
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }

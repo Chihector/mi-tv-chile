@@ -15,8 +15,8 @@ android {
         applicationId = "cl.ejemplo.mitv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val configUrl = (project.findProperty("configUrl") as String?)
             ?: "https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/config.json"
@@ -54,6 +54,7 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

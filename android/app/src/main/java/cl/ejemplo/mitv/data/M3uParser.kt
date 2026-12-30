@@ -13,6 +13,7 @@ object M3uParser {
         "Fútbol y Deportes",
         "Películas",
         "Series",
+        "Música",
     )
 
     private val SOURCE_TO_APP = mapOf(
@@ -29,6 +30,8 @@ object M3uParser {
         "Documental" to "Documentales",
         "Cultura" to "Documentales",
         "Música" to "Música",
+        "Music" to "Música",
+        "Animation" to "Monitos",
         "General" to "General",
     )
 
