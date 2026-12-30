@@ -18,6 +18,7 @@ object M3uParser {
         "Documentales",
         "Música",
         "General",
+        "Chile Regional",
     )
 
     private val SOURCE_TO_APP = mapOf(

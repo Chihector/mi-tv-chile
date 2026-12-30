@@ -56,9 +56,8 @@ class TestGenerator(unittest.TestCase):
     def test_categorias_y_filtros(self):
         canales = gp.parse_playlist(SAMPLE, source="test")
         by_id = {c.tvg_id: c for c in canales}
-        self.assertIn("Canales de Chile", by_id["TVN.cl@SD"].categorias)
-        self.assertIn("Películas", by_id["Cine.cl@SD"].categorias)
-        self.assertIn("Canales de Chile", by_id["Cine.cl@SD"].categorias)
+        self.assertEqual(by_id["TVN.cl@SD"].categorias[:1], ["Canales de Chile"])
+        self.assertEqual(by_id["Cine.cl@SD"].categorias, ["Chile Regional"])
         self.assertIn("Monitos", by_id["Bob.us@LatAm"].categorias)
         self.assertIn("Fútbol y Deportes", by_id["FIFAPlus.uk@HispanicAmerica"].categorias)
         self.assertNotIn("ESPN3LatinAmerica.us@South", by_id)  # señal de pago
@@ -82,8 +81,8 @@ class TestGenerator(unittest.TestCase):
         canales = gp.parse_playlist(SAMPLE, source="test")
         out = gp.render_m3u(canales)
         self.assertTrue(out.startswith("#EXTM3U"))
-        self.assertIn('#EXTGRP:General', out)
-        self.assertIn('group-title="General;Canales de Chile"', out)
+        self.assertIn('#EXTGRP:Canales de Chile', out)
+        self.assertIn('group-title="Canales de Chile;General"', out)
         self.assertIn('tvg-logo="https://i.imgur.com/a.png?x=1&y=2"', out)
         self.assertIn("http-user-agent=Mozilla/5.0 (X11; Linux)", out)
         # El M3U renderizado se puede volver a parsear sin perder canales
@@ -106,6 +105,8 @@ class TestGenerator(unittest.TestCase):
                                    "Canal13.cl@SD", "LaRed.cl@SD", "TVPlus.cl@SD"])
         self.assertIn("PucónTV.cl@SD", ids)
         self.assertIn("AysénTV.cl@SD", ids)
+        regional = {c.tvg_id: c for c in final}["PucónTV.cl@SD"]
+        self.assertEqual(regional.categorias, ["Chile Regional"])
 
     def test_network_security_config_acotado_y_escapado(self):
         canales = gp.parse_playlist(SAMPLE, source="test")

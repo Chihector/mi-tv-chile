@@ -50,7 +50,7 @@ CATEGORY_MAP = {
     "General": "General",
 }
 
-APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
+APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile", "Chile Regional"}
 
 # Canales nacionales clasicos: siempre incluidos y al principio de la grilla
 PRIORITY_IDS = [
@@ -163,21 +163,32 @@ def parse_extinf(line: str) -> tuple[dict[str, str], str]:
     return attrs, nombre
 
 
+def is_nacional(attrs: dict[str, str]) -> bool:
+    tid = attrs.get("tvg-id", "").casefold()
+    return any(
+        tid == pid.casefold() or tid.startswith(pid.split("@")[0].casefold() + "@")
+        for pid in PRIORITY_IDS
+    )
+
+
 def map_categories(attrs: dict[str, str], nombre: str) -> list[str]:
-    """Devuelve una o mas categorias de la app (p. ej. Peliculas + Canales de Chile)."""
+    """Nacionales clasicos en 'Canales de Chile'; resto de Chile en 'Chile Regional' (opcional)."""
+    es_chile = ".cl@" in attrs.get("tvg-id", "").lower()
+    if es_chile and not is_nacional(attrs):
+        return ["Chile Regional"]
+
     raw = attrs.get("group-title", "")
     parts = [p.strip() for p in raw.split(";") if p.strip()]
     cats: list[str] = []
+    if es_chile:
+        cats.append("Canales de Chile")
     for part in parts:
         cat = CATEGORY_MAP.get(part) or (part if part in APP_CATEGORIES else None)
-        if cat:
+        if cat and cat != "Canales de Chile":
             if cat == "Fútbol y Deportes" and not is_allowed_sport(attrs, nombre):
                 continue
             if cat not in cats:
                 cats.append(cat)
-    es_chile = ".cl@" in attrs.get("tvg-id", "").lower()
-    if es_chile and "Canales de Chile" not in cats:
-        cats.append("Canales de Chile")
     return cats
 
 
@@ -290,30 +301,35 @@ def priority_rank(canal: Canal) -> int:
 
 
 def sort_for_app(canales: list[Canal]) -> list[Canal]:
-    """Nacionales clasicos primero, luego resto de Chile, luego otras categorias."""
-    return sorted(
-        canales,
-        key=lambda c: (
-            0 if "Canales de Chile" in c.categorias else 1,
-            priority_rank(c),
-            c.nombre.casefold(),
-        ),
-    )
+    """Nacionales clasicos primero, luego Chile Regional, luego resto."""
+    def group(c: Canal) -> int:
+        if "Canales de Chile" in c.categorias:
+            return 0
+        if "Chile Regional" in c.categorias:
+            return 1
+        return 2
+
+    return sorted(canales, key=lambda c: (group(c), priority_rank(c), c.nombre.casefold()))
 
 
 def limit_by_category(canales: list[Canal], limits: dict[str, int]) -> list[Canal]:
     counts = Counter()
     ordered = sort_for_app(canales)
     out = []
-    # 1) Todos los canales chilenos sin recorte, con los clasicos al frente
+    # 1) Nacionales clasicos siempre incluidos y al frente
     for canal in ordered:
         if "Canales de Chile" in canal.categorias:
             out.append(canal)
             for c in canal.categorias:
                 counts[c] += 1
-    # 2) Resto de categorias con topes (contenido complementario)
+    # 2) Chile Regional completo como opcion, sin mezclarse con el resto
     for canal in ordered:
-        if "Canales de Chile" in canal.categorias:
+        if "Chile Regional" in canal.categorias:
+            out.append(canal)
+            counts["Chile Regional"] += 1
+    # 3) Contenido complementario con topes por categoria
+    for canal in ordered:
+        if "Canales de Chile" in canal.categorias or "Chile Regional" in canal.categorias:
             continue
         for cat in canal.categorias:
             if counts[cat] < limits.get(cat, 25):
@@ -392,7 +408,8 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
     final = limit_by_category(
         dedup,
         {
-            "Canales de Chile": 120,
+            "Canales de Chile": 20,
+            "Chile Regional": 200,
             "Películas": 25,
             "Monitos": 25,
             "Fútbol y Deportes": 15,
@@ -435,7 +452,7 @@ def main() -> int:
         "defaultHeaders": {
             "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)",
         },
-        "categories": ["Canales de Chile"] + list(dict.fromkeys(CATEGORY_MAP.values())),
+        "categories": ["Canales de Chile"] + list(dict.fromkeys(CATEGORY_MAP.values())) + ["Chile Regional"],
         "generator": meta,
     }
     args.config.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
