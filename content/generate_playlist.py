@@ -50,24 +50,16 @@ CATEGORY_MAP = {
     "General": "General",
 }
 
-APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile", "Chile Regional"}
+APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
 
 # Orden canonico de las categorias/tabs de la app:
-# Canales de Chile (nacionales), Monitos, Fútbol y Deportes, Películas,
-# Noticias, Series, Entretenimiento, Documentales, Música, General,
-# Chile Regional (opcional, al final).
+# Canales de Chile (nacionales), Monitos, Fútbol y Deportes, Películas, Series.
 APP_CATEGORY_ORDER = [
     "Canales de Chile",
     "Monitos",
     "Fútbol y Deportes",
     "Películas",
-    "Noticias",
     "Series",
-    "Entretenimiento",
-    "Documentales",
-    "Música",
-    "General",
-    "Chile Regional",
 ]
 
 # Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
@@ -240,10 +232,11 @@ def is_nacional(attrs: dict[str, str]) -> bool:
 
 
 def map_categories(attrs: dict[str, str], nombre: str) -> list[str]:
-    """Nacionales clasicos en 'Canales de Chile'; resto de Chile en 'Chile Regional' (opcional)."""
+    """Nacionales clasicos en 'Canales de Chile'; los demas .cl@ se excluyen."""
     es_chile = ".cl@" in attrs.get("tvg-id", "").lower()
     if es_chile and not is_nacional(attrs):
-        return ["Chile Regional"]
+        # Canales regionales: se excluyen del catalogo.
+        return []
 
     raw = attrs.get("group-title", "")
     parts = [p.strip() for p in raw.split(";") if p.strip()]
@@ -379,13 +372,9 @@ def priority_rank(canal: Canal) -> int:
 
 
 def sort_for_app(canales: list[Canal]) -> list[Canal]:
-    """Nacionales clasicos primero, luego Chile Regional, luego resto."""
+    """Nacionales clasicos primero, luego el resto."""
     def group(c: Canal) -> int:
-        if "Canales de Chile" in c.categorias:
-            return 0
-        if "Chile Regional" in c.categorias:
-            return 1
-        return 2
+        return 0 if "Canales de Chile" in c.categorias else 1
 
     return sorted(canales, key=lambda c: (group(c), priority_rank(c), c.nombre.casefold()))
 
@@ -400,17 +389,15 @@ def limit_by_category(canales: list[Canal], limits: dict[str, int]) -> list[Cana
             out.append(canal)
             for c in canal.categorias:
                 counts[c] += 1
-    # 2) Chile Regional completo como opcion, sin mezclarse con el resto
+    # 2) Contenido complementario solo por categorias con limite definido
     for canal in ordered:
-        if "Chile Regional" in canal.categorias:
-            out.append(canal)
-            counts["Chile Regional"] += 1
-    # 3) Contenido complementario con topes por categoria
-    for canal in ordered:
-        if "Canales de Chile" in canal.categorias or "Chile Regional" in canal.categorias:
+        if "Canales de Chile" in canal.categorias:
+            continue
+        # Solo se admiten canales cuyas categorias esten todas dentro de los limites
+        if not all(cat in limits for cat in canal.categorias):
             continue
         for cat in canal.categorias:
-            if counts[cat] < limits.get(cat, 25):
+            if counts[cat] < limits[cat]:
                 out.append(canal)
                 for c in canal.categorias:
                     counts[c] += 1
@@ -489,16 +476,10 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
         dedup,
         {
             "Canales de Chile": 20,
-            "Chile Regional": 200,
-            "Películas": 25,
             "Monitos": 25,
             "Fútbol y Deportes": 15,
-            "Noticias": 12,
+            "Películas": 25,
             "Series": 12,
-            "Entretenimiento": 12,
-            "Documentales": 10,
-            "Música": 10,
-            "General": 15,
         },
     )
     m3u = render_m3u(final)

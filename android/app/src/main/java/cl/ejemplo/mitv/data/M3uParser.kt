@@ -12,13 +12,7 @@ object M3uParser {
         "Monitos",
         "Fútbol y Deportes",
         "Películas",
-        "Noticias",
         "Series",
-        "Entretenimiento",
-        "Documentales",
-        "Música",
-        "General",
-        "Chile Regional",
     )
 
     private val SOURCE_TO_APP = mapOf(

@@ -1,6 +1,6 @@
 # Mi TV Chile — App IPTV para Android TV y Celular
 
-APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Monitos, Fútbol y Deportes, Películas, Noticias, Series…*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
+APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Monitos, Fútbol y Deportes, Películas, Series*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
 
 Repo público: **https://github.com/Chihector/mi-tv-chile** · Lista: `https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u`
 
@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **290 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, y **168 canales regionales** en la pestaña opcional *Chile Regional*. Mega Ficción y Meganoticias Ahora se omiten porque sus únicos enlaces responden 400/403.
+Salida actual: **74 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, seguidos de *Monitos* (25), *Fútbol y Deportes* (4), *Películas* (25) y *Series* (9). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/Música/General.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 

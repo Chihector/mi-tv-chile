@@ -9,16 +9,10 @@
     "Monitos",
     "Fútbol y Deportes",
     "Películas",
-    "Noticias",
-    "Series",
-    "Entretenimiento",
-    "Documentales",
-    "Música",
-    "General",
-    "Chile Regional"
+    "Series"
   ],
   "generator": {
-    "generatedAt": "2026-12-30T18:25:45+00:00",
+    "generatedAt": "2026-12-30T18:37:12+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
@@ -26,18 +20,15 @@
     },
     "counts": {
       "Canales de Chile": 11,
-      "General": 15,
-      "Noticias": 13,
-      "Documentales": 10,
-      "Chile Regional": 168,
+      "General": 7,
+      "Noticias": 3,
+      "Documentales": 1,
       "Películas": 25,
       "Monitos": 25,
       "Series": 12,
-      "Entretenimiento": 13,
-      "Música": 11,
       "Fútbol y Deportes": 4
     },
-    "total": 290,
-    "sha256": "a0737346b38bbde3aa1a5b1aa0a568ebab3cf97d166e0a7a487f9919f61d5f4c"
+    "total": 74,
+    "sha256": "b6e67c0d4aaf0e0b4eed19823c34dae48312d9c87518dfd813798fea90b1228c"
   }
 }

@@ -57,7 +57,7 @@ class TestGenerator(unittest.TestCase):
         canales = gp.parse_playlist(SAMPLE, source="test")
         by_id = {c.tvg_id: c for c in canales}
         self.assertEqual(by_id["TVN.cl@SD"].categorias[:1], ["Canales de Chile"])
-        self.assertEqual(by_id["Cine.cl@SD"].categorias, ["Chile Regional"])
+        self.assertNotIn("Cine.cl@SD", by_id)  # .cl@ no nacionales se excluyen
         self.assertIn("Monitos", by_id["Bob.us@LatAm"].categorias)
         self.assertIn("Fútbol y Deportes", by_id["FIFAPlus.uk@HispanicAmerica"].categorias)
         self.assertNotIn("ESPN3LatinAmerica.us@South", by_id)  # señal de pago
@@ -67,7 +67,6 @@ class TestGenerator(unittest.TestCase):
             by_id["UA.us@SD"].headers,
             {"User-Agent": "Mozilla/5.0 (X11; Linux)", "Referer": "https://vaughn.live/"},
         )
-        self.assertEqual(by_id["Cine.cl@SD"].nombre, "Cine, Acción y Aventura")
 
     def test_deduplica_prefiriendo_https_y_logo(self):
         a = gp.Canal("x.cl@SD", "Canal X", "", ["General"], ["http://a.cl/live"], source="espanol")
@@ -103,10 +102,9 @@ class TestGenerator(unittest.TestCase):
         ids = [c.tvg_id for c in final]
         self.assertEqual(ids[:6], ["TVN.cl@SD", "ChileVision.cl@SD", "Mega.cl@SD",
                                    "Canal13.cl@SD", "LaRed.cl@SD", "TVPlus.cl@SD"])
-        self.assertIn("PucónTV.cl@SD", ids)
-        self.assertIn("AysénTV.cl@SD", ids)
-        regional = {c.tvg_id: c for c in final}["PucónTV.cl@SD"]
-        self.assertEqual(regional.categorias, ["Chile Regional"])
+        # PucónTV y AysénTV son .cl@ no nacionales: se excluyen
+        self.assertNotIn("PucónTV.cl@SD", ids)
+        self.assertNotIn("AysénTV.cl@SD", ids)
 
     def test_orden_de_categorias(self):
         self.assertEqual(gp.APP_CATEGORY_ORDER, [
@@ -114,13 +112,7 @@ class TestGenerator(unittest.TestCase):
             "Monitos",
             "Fútbol y Deportes",
             "Películas",
-            "Noticias",
             "Series",
-            "Entretenimiento",
-            "Documentales",
-            "Música",
-            "General",
-            "Chile Regional",
         ])
         raw = """
             #EXTM3U
@@ -160,11 +152,11 @@ class TestGenerator(unittest.TestCase):
             #EXTM3U
             #EXTINF:-1 tvg-id="MegaFiccion.cl@SD" group-title="General",Mega Ficción
             http://15.204.196.147:22880/MEGAFICCION-MEGAMEDIA-EE.UU-PROVEEDOR/index.m3u8
-            #EXTINF:-1 tvg-id="X.cl@SD" group-title="General",Canal X
+            #EXTINF:-1 tvg-id="X.us@SD" group-title="General",Canal X
             http://ok.cl/live.m3u8
         """
         canales = gp.parse_playlist(raw)
-        self.assertEqual([c.tvg_id for c in canales], ["X.cl@SD"])
+        self.assertEqual([c.tvg_id for c in canales], ["X.us@SD"])
 
     def test_network_security_config_acotado_y_escapado(self):
         canales = gp.parse_playlist(SAMPLE, source="test")
