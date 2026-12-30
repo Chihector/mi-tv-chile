@@ -58,12 +58,14 @@ fun HomeScreen(
     isTv: Boolean,
     isLoading: Boolean,
     error: String?,
-    isUpdatingApp: Boolean,
-    appUpdateStatus: String?,
     onSelect: (Canal) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    onUpdateApp: () -> Unit,
+    isCheckingAppUpdate: Boolean,
+    appUpdateStatus: String?,
+    appUpdateVersion: String?,
+    onCheckAppUpdate: () -> Unit,
+    onInstallAppUpdate: () -> Unit,
 ) {
     val categorias = remember(canales) {
         val presentes = canales.flatMap { it.categorias }.toSet()
@@ -119,23 +121,27 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
             )
+            Spacer(Modifier.width(8.dp))
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                onClick = onRefresh,
-                enabled = !isLoading,
-            ) { Text("↻ Actualizar canales") }
-            TextButton(
-                onClick = onUpdateApp,
-                enabled = !isUpdatingApp,
-            ) { Text(if (isUpdatingApp) "Buscando…" else "Actualizar app") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onRefresh, enabled = !isLoading) {
+                Text("↻ Actualizar canales")
+            }
+            TextButton(onClick = onCheckAppUpdate, enabled = !isCheckingAppUpdate) {
+                Text(if (isCheckingAppUpdate) "Buscando…" else "Buscar actualización")
+            }
         }
-        appUpdateStatus?.let { status ->
+        if (appUpdateStatus != null) {
             Text(
-                status,
-                style = MaterialTheme.typography.bodySmall,
+                appUpdateStatus,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodySmall,
             )
+        }
+        if (appUpdateVersion != null) {
+            Button(onClick = onInstallAppUpdate) {
+                Text("Instalar actualización $appUpdateVersion")
+            }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -182,7 +188,7 @@ fun HomeScreen(
             }
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (isTv) 4 else 2),
+                    columns = GridCells.Adaptive(minSize = if (isTv) 320.dp else 168.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = overscan + 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

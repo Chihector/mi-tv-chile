@@ -1,5 +1,5 @@
 {
-  "playlistUrl": "https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/content/canales.m3u",
+  "playlistUrl": "https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u",
   "refreshIntervalMin": 30,
   "defaultHeaders": {
     "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)"
@@ -13,27 +13,27 @@
     "Música"
   ],
   "generator": {
-    "generatedAt": "2026-12-30T22:16:16+00:00",
+    "generatedAt": "2026-12-30T20:19:48+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
       "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
-      "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
-      "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
-      "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u"
+      "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
+      "movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
+      "music": "https://iptv-org.github.io/iptv/categories/music.m3u"
     },
     "counts": {
       "Canales de Chile": 11,
       "General": 7,
       "Noticias": 3,
       "Documentales": 1,
-      "Películas": 25,
-      "Monitos": 25,
-      "Música": 25,
-      "Series": 13,
-      "Fútbol y Deportes": 4
+      "Películas": 35,
+      "Monitos": 34,
+      "Series": 12,
+      "Fútbol y Deportes": 4,
+      "Música": 4
     },
-    "total": 98,
-    "sha256": "b69f10783429ce6f80f9d7cf511e1a50e8329e91b958d08e98460f6b953892dd"
+    "total": 97,
+    "sha256": "f912e1ef6b41bde10b68b173e8f3479ed7d0fc7fb02af0ed76df300be09cf23f"
   }
 }

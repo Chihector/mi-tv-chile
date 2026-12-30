@@ -76,6 +76,15 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual(result[0].url, "https://b.cl/live")
         self.assertIn("Canales de Chile", result[0].categorias)
 
+    def test_deduplicate_merges_categories_from_sources(self):
+        movie = gp.Canal("Channel.us@SD", "Channel", "", ["Películas"], ["https://movies.example/live"])
+        music = gp.Canal("Channel.us@HD", "Channel", "", ["Música"], ["https://music.example/live"])
+
+        result = gp.deduplicate([movie, music])
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(set(result[0].categorias), {"Películas", "Música"})
+
     def test_render_m3u_valido(self):
         canales = gp.parse_playlist(SAMPLE, source="test")
         out = gp.render_m3u(canales)
@@ -126,6 +135,51 @@ class TestGenerator(unittest.TestCase):
         """
         # El orden de canales dentro del generador se mantiene; el nuevo orden
         # canonico de categorias/tabs se valida en APP_CATEGORY_ORDER.
+
+    def test_map_categories_for_new_public_category_lists(self):
+        categories = gp.map_categories(
+            {"group-title": "Animation;Movies;Music"},
+            "Canal de prueba",
+        )
+        self.assertEqual(categories, ["Monitos", "Películas", "Música"])
+
+    def test_new_category_sources_only_accept_spanish_fast_https(self):
+        safe = gp.Canal(
+            "MrBeanAnimated.uk@ES",
+            "Mr Bean Animated ES",
+            "",
+            ["Monitos"],
+            ["https://amg00627.example.amagi.tv/master.m3u8"],
+            source="animation",
+        )
+        unlocalized = gp.Canal(
+            "CartoonNetwork.us@SD",
+            "Cartoon Network",
+            "",
+            ["Monitos"],
+            ["https://amg00627.example.amagi.tv/master.m3u8"],
+            source="animation",
+        )
+        non_spanish = gp.Canal(
+            "PlutoTVCineComedia.de@ES",
+            "Pluto TV Cine Comedia (Germany)",
+            "",
+            ["Películas"],
+            ["https://jmp2.uk/plu-example.m3u8"],
+            source="movies",
+        )
+        untrusted_host = gp.Canal(
+            "Canal.es@SD",
+            "Canal en español",
+            "",
+            ["Películas"],
+            ["https://third-party.example/live.m3u8"],
+            source="movies",
+        )
+        self.assertTrue(gp.is_curated_category_channel(safe))
+        self.assertFalse(gp.is_curated_category_channel(unlocalized))
+        self.assertFalse(gp.is_curated_category_channel(non_spanish))
+        self.assertFalse(gp.is_curated_category_channel(untrusted_host))
 
     def test_overrides_nacionales_reemplazan_urls_403(self):
         raw = """

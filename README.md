@@ -1,10 +1,10 @@
 # Mi TV Chile — App IPTV para Android TV y Celular
 
-APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Monitos, Fútbol y Deportes, Películas, Series*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
+APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales de Chile, Monitos, Fútbol y Deportes, Películas, Series, Música*) y reproductor **Media3/ExoPlayer** con calidad adaptativa cuando el canal ofrece HLS multi-variante.
 
 Repo público: **https://github.com/Chihector/mi-tv-chile** · Lista: `https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u`
 
-> **Actualización automática:** además, hay un botón **↻ Actualizar** en la app (arriba a la derecha) que fuerza la recarga inmediata de `config.json` + `canales.m3u`. `.github/workflows/refresh-playlist.yml` regenera la lista cada **6 horas** y hace push si cambió algún enlace. La app descarga `config.json` + `canales.m3u` al abrirse y cada 30 min: **no tienes que revisar ni actualizar nada a mano**. Solo instalar un APK nuevo si cambiamos el código de la app.
+> **Actualizaciones:** la app puede recargar canales manualmente y buscar nuevas versiones en GitHub Releases. Las actualizaciones del APK requieren confirmación del instalador de Android. `.github/workflows/refresh-playlist.yml` regenera la lista cada **6 horas**.
 
 ## Estructura rápida
 
@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **98 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, seguidos de *Monitos* (25), *Fútbol y Deportes* (4), *Películas* (25), *Series* (13, incluye algunos canales multi-categoría) y *Música* (25, nueva sección con `categories/music.m3u`). Se excluyen los canales regionales (.cl@ que no son nacionales) y los de Noticias/Entretenimiento/Documentales/General.
+Salida actual: **97 canales**; *Canales de Chile* (11 nacionales clásicos), *Monitos* (34), *Fútbol y Deportes* (4), *Películas* (35), *Series* (12) y *Música* (4). Las listas globales de categorías se filtran para aceptar solo enlaces HTTPS de fuentes FAST/FTA reconocidas y variantes regionales en español; se descartan enlaces de terceros sin verificar.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
@@ -55,12 +55,16 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## 4. Pruebas automatizadas
 
 ```bash
-PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v   # 13 pruebas
-cd android && ./gradlew :app:testDebugUnitTest                            # 6 pruebas Kotlin
+PYTHONIOENCODING=utf-8 python3 -m unittest discover -s content/tests -v   # 16 pruebas
+cd android && ./gradlew :app:testDebugUnitTest                            # 11 pruebas Kotlin
 ```
 
 > [!NOTE]
 > Si Gradle falla al lanzar los tests con `Could not find or load main class`, revisa que tu `PATH` no contenga comillas sobrantes (en este entorno había una entrada `GitHub CLI":` que se sanea antes de ejecutar `./gradlew`).
+
+## 5. Actualizar la app desde GitHub Releases
+
+Este checkout prepara la versión **1.1.0** (`versionCode=2`). En **Buscar actualización**, la app consulta el último release público, descarga `mi-tv-chile.apk` y abre el instalador de Android. Android requiere que confirmes la instalación y que permitas instalar desde Mi TV Chile. Para publicar esta versión, crea el tag `v1.1.0` y adjunta el APK firmado como `mi-tv-chile.apk`; las versiones siguientes deben aumentar ambos números. Debe conservarse la misma clave de firma que la versión instalada; si se pierde o cambia, Android no permitirá actualizar sobre ella.
 
 ## Seguridad y legalidad
 

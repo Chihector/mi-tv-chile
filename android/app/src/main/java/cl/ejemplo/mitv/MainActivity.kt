@@ -1,14 +1,12 @@
 package cl.ejemplo.mitv
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Bundle
 import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import cl.ejemplo.mitv.data.AppUpdateManager
+import cl.ejemplo.mitv.data.AppUpdateRepository
 import cl.ejemplo.mitv.data.AppUpdateResult
 import cl.ejemplo.mitv.data.Canal
 import cl.ejemplo.mitv.data.M3uRepository
@@ -25,9 +23,10 @@ import cl.ejemplo.mitv.ui.HomeScreen
 import cl.ejemplo.mitv.ui.MiTvTheme
 import cl.ejemplo.mitv.ui.PlayerScreen
 import cl.ejemplo.mitv.util.isTv
+import kotlinx.coroutines.launch
+import org.json.JSONException
 import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +41,7 @@ class MainActivity : ComponentActivity() {
 private fun MiTvApp() {
     val context = LocalContext.current
     val repo = remember { M3uRepository(context.applicationContext) }
+    val updateRepository = remember { AppUpdateRepository(context.applicationContext) }
     val tv = remember { isTv(context) }
     val scope = rememberCoroutineScope()
 
@@ -51,30 +51,59 @@ private fun MiTvApp() {
     var selected by remember { mutableStateOf<Canal?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
     var forceNext by remember { mutableStateOf(false) }
-    var isUpdatingApp by remember { mutableStateOf(false) }
-    var appUpdateStatus by remember { mutableStateOf<String?>(null) }
-    var pendingApk by remember { mutableStateOf<File?>(null) }
+    var checkingAppUpdate by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var downloadedUpdate by remember { mutableStateOf<Pair<File, String>?>(null) }
 
-    fun installApk(apk: File) {
-        context.startActivity(AppUpdateManager.installerIntent(context, apk))
-        appUpdateStatus = "Descarga lista. Confirma la instalación en Android."
+    val checkAppUpdate = {
+        if (!checkingAppUpdate) {
+            scope.launch {
+                checkingAppUpdate = true
+                updateStatus = "Buscando actualización…"
+                downloadedUpdate = null
+                try {
+                    when (val result = updateRepository.checkAndDownload()) {
+                        is AppUpdateResult.UpToDate -> {
+                            updateStatus = "La app ya está actualizada (${result.version})"
+                        }
+                        is AppUpdateResult.Downloaded -> {
+                            downloadedUpdate = result.apk to result.version
+                            updateStatus = "Versión ${result.version} descargada"
+                        }
+                    }
+                } catch (error: IOException) {
+                    updateStatus = error.message ?: "No se pudo buscar la actualización"
+                } catch (_: JSONException) {
+                    updateStatus = "GitHub devolvió información de versión inválida"
+                } finally {
+                    checkingAppUpdate = false
+                }
+            }
+        }
     }
 
-    val installPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) {
-        val apk = pendingApk
-        if (apk != null && context.packageManager.canRequestPackageInstalls()) {
-            pendingApk = null
-            try {
-                installApk(apk)
-            } catch (error: ActivityNotFoundException) {
-                appUpdateStatus = error.message ?: "No se encontró el instalador de paquetes."
-            } catch (error: SecurityException) {
-                appUpdateStatus = error.message ?: "Android no permitió abrir el instalador."
+    val installAppUpdate = {
+        val update = downloadedUpdate
+        if (update != null) {
+            if (!context.packageManager.canRequestPackageInstalls()) {
+                updateStatus = "Permite instalar desde Mi TV Chile en Ajustes y luego pulsa Instalar"
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            } else {
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    update.first,
+                )
+                val intent = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
             }
-        } else {
-            appUpdateStatus = "Permite instalar aplicaciones para continuar."
         }
     }
 
@@ -95,7 +124,6 @@ private fun MiTvApp() {
         PlayerScreen(
             canal = canal,
             defaultHeaders = emptyMap(),
-            isTv = tv,
             onBack = { selected = null },
         )
     } else {
@@ -104,49 +132,14 @@ private fun MiTvApp() {
             isTv = tv,
             isLoading = loading,
             error = error,
-            isUpdatingApp = isUpdatingApp,
-            appUpdateStatus = appUpdateStatus,
             onSelect = { selected = it },
             onRetry = { forceNext = true; reloadKey++ },
             onRefresh = { forceNext = true; reloadKey++ },
-            onUpdateApp = {
-                if (!isUpdatingApp) {
-                    scope.launch {
-                        isUpdatingApp = true
-                        appUpdateStatus = "Buscando una versión en GitHub…"
-                        try {
-                            when (val result = AppUpdateManager.downloadLatest(context.applicationContext)) {
-                                AppUpdateResult.UpToDate -> {
-                                    appUpdateStatus = "La aplicación ya está actualizada."
-                                }
-                                is AppUpdateResult.Downloaded -> {
-                                    pendingApk = result.apk
-                                    appUpdateStatus = "Versión ${result.version} descargada."
-                                    if (!context.packageManager.canRequestPackageInstalls()) {
-                                        appUpdateStatus = "Autoriza la instalación para continuar."
-                                        installPermissionLauncher.launch(
-                                            Intent(
-                                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                                Uri.parse("package:${context.packageName}"),
-                                            ),
-                                        )
-                                    } else {
-                                        installApk(result.apk)
-                                    }
-                                }
-                            }
-                        } catch (error: IOException) {
-                            appUpdateStatus = error.message ?: "No se pudo descargar la actualización."
-                        } catch (error: ActivityNotFoundException) {
-                            appUpdateStatus = error.message ?: "No se encontró el instalador de paquetes."
-                        } catch (error: SecurityException) {
-                            appUpdateStatus = error.message ?: "Android no permitió instalar la actualización."
-                        } finally {
-                            isUpdatingApp = false
-                        }
-                    }
-                }
-            },
+            isCheckingAppUpdate = checkingAppUpdate,
+            appUpdateStatus = updateStatus,
+            appUpdateVersion = downloadedUpdate?.second,
+            onCheckAppUpdate = checkAppUpdate,
+            onInstallAppUpdate = installAppUpdate,
         )
     }
 }

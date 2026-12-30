@@ -9,9 +9,9 @@ class M3uParserTest {
     private val sample = """
         \uFEFF#EXTM3U
         #EXTGRP:Chile
-        #EXTINF:-1 tvg-id="TVN.cl@SD" tvg-logo="https://i.imgur.com/a.png?x=1&y=2" group-title="Canales de Chile",TVN (1080p)
+        #EXTINF:-1 tvg-id="TVN.cl@SD" tvg-logo="https://i.imgur.com/a.png?x=1&y=2" group-title="General;Canales de Chile",TVN (1080p)
         https://origin.dpsgo.com/ssai/event/abc/master.m3u8
-        #EXTINF:-1 tvg-id="Cine.us@SD" group-title="Cine;Series",Cine, Acción y Aventura
+        #EXTINF:-1 tvg-id="Cine.cl@SD" group-title="Cine;Series",Cine, Acción y Aventura
         https://cdn.ejemplo.cl/cine/master.m3u8
         https://respaldo.cl/cine/master.m3u8
         #EXTINF:-1 tvg-id="Bob.us@LatAm" group-title="Animación;Infantil",Bob Esponja
@@ -29,10 +29,10 @@ class M3uParserTest {
     @Test
     fun parseaComasDentroDelNombreYCategoriasMultiples() {
         val canales = M3uParser.parse(sample)
-        val cine = canales.first { it.id == "Cine.us@SD" }
+        val cine = canales.first { it.id == "Cine.cl@SD" }
         assertEquals("Cine, Acción y Aventura", cine.nombre)
         assertTrue(cine.categorias.contains("Películas"))
-        assertFalse(cine.categorias.contains("Canales de Chile"))
+        assertTrue(cine.categorias.contains("Canales de Chile"))
         assertEquals(2, cine.urls.size)
         assertEquals("https://respaldo.cl/cine/master.m3u8", cine.urls[1])
     }
@@ -42,7 +42,7 @@ class M3uParserTest {
         val canales = M3uParser.parse(sample)
         val tvn = canales.first { it.id == "TVN.cl@SD" }
         assertEquals("https://i.imgur.com/a.png?x=1&y=2", tvn.logo)
-        assertEquals(listOf("Canales de Chile"), tvn.categorias)
+        assertTrue(tvn.categorias.contains("Canales de Chile"))
     }
 
     @Test
@@ -70,9 +70,9 @@ class M3uParserTest {
     fun deduplicaPrefiriendoHttps() {
         val raw = """
             #EXTM3U
-            #EXTINF:-1 tvg-id="X.us@SD" group-title="Cine",Canal X
+            #EXTINF:-1 tvg-id="X.cl@SD" group-title="General",Canal X
             http://a.cl/live.m3u8
-            #EXTINF:-1 tvg-id="X.us@HD" group-title="Cine",Canal X HD
+            #EXTINF:-1 tvg-id="X.cl@HD" group-title="General",Canal X HD
             https://b.cl/live.m3u8
         """.trimIndent()
         val canales = M3uParser.parse(raw)
@@ -91,6 +91,20 @@ class M3uParserTest {
         val canal = M3uParser.parse(raw).single()
         assertEquals("MiTV/1.0", canal.headers["User-Agent"])
         assertEquals(listOf("Películas", "Canales de Chile"), canal.categorias)
+    }
+
+    @Test
+    fun mapeaCategoriasDeListasNuevasIncluidaMusica() {
+        val raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="X.us@SD" group-title="Animation;Movies;Music",Canal X
+            https://cdn.ejemplo.cl/x/master.m3u8
+        """.trimIndent()
+
+        val canal = M3uParser.parse(raw).single()
+
+        assertEquals(listOf("Monitos", "Películas", "Música"), canal.categorias)
+        assertTrue(M3uParser.APP_CATEGORIES.contains("Música"))
     }
 
     @Test
