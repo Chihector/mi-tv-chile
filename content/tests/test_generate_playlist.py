@@ -70,8 +70,8 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual(by_id["Cine.cl@SD"].nombre, "Cine, Acción y Aventura")
 
     def test_deduplica_prefiriendo_https_y_logo(self):
-        a = gp.Canal("x.cl@SD", "Canal X", "", ["General"], "http://a.cl/live", source="espanol")
-        b = gp.Canal("x.cl@SD", "Canal X", "https://img/logo.png", ["General", "Canales de Chile"], "https://b.cl/live", source="chile")
+        a = gp.Canal("x.cl@SD", "Canal X", "", ["General"], ["http://a.cl/live"], source="espanol")
+        b = gp.Canal("x.cl@SD", "Canal X", "https://img/logo.png", ["General", "Canales de Chile"], ["https://b.cl/live"], source="chile")
         result = gp.deduplicate([a, b])
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].url, "https://b.cl/live")
@@ -107,6 +107,38 @@ class TestGenerator(unittest.TestCase):
         self.assertIn("AysénTV.cl@SD", ids)
         regional = {c.tvg_id: c for c in final}["PucónTV.cl@SD"]
         self.assertEqual(regional.categorias, ["Chile Regional"])
+
+    def test_overrides_nacionales_reemplazan_urls_403(self):
+        raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="TVN.cl@SD" group-title="General",TVN (Chile)
+            http://15.204.246.24:8080/TVNHD/index.m3u8
+            #EXTINF:-1 tvg-id="ChileVision.cl@SD" group-title="General",ChileVisión
+            http://15.204.246.24:8080/CHVHD/index.m3u8
+            #EXTINF:-1 tvg-id="Mega.cl@SD" group-title="General",Mega (Chile)
+            http://186.33.57.100:8000/play/a1h4/index.m3u8
+            #EXTINF:-1 tvg-id="Canal13.cl@SD" group-title="General",Canal 13 (Chile)
+            http://15.204.246.24:8080/Canal13HD/index.m3u8
+        """
+        canales = {c.tvg_id: c for c in gp.parse_playlist(raw)}
+        self.assertNotIn("15.204.246.24", canales["TVN.cl@SD"].url)
+        self.assertTrue(canales["TVN.cl@SD"].url.startswith("https://"))
+        self.assertTrue(canales["ChileVision.cl@SD"].url.startswith("https://"))
+        self.assertIn("clarovtrcdn.vtrplay.com", canales["Mega.cl@SD"].urls[0])
+        self.assertGreater(len(canales["TVN.cl@SD"].urls), 1)
+        # Todos los ids siguen en la categoria nacional
+        self.assertTrue(all("Canales de Chile" in c.categorias for c in canales.values()))
+
+    def test_canales_con_solo_fuente_muerta_se_omite(self):
+        raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="MegaFiccion.cl@SD" group-title="General",Mega Ficción
+            http://15.204.196.147:22880/MEGAFICCION-MEGAMEDIA-EE.UU-PROVEEDOR/index.m3u8
+            #EXTINF:-1 tvg-id="X.cl@SD" group-title="General",Canal X
+            http://ok.cl/live.m3u8
+        """
+        canales = gp.parse_playlist(raw)
+        self.assertEqual([c.tvg_id for c in canales], ["X.cl@SD"])
 
     def test_network_security_config_acotado_y_escapado(self):
         canales = gp.parse_playlist(SAMPLE, source="test")

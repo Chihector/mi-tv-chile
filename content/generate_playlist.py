@@ -52,7 +52,40 @@ CATEGORY_MAP = {
 
 APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile", "Chile Regional"}
 
-# Canales nacionales clasicos: siempre incluidos y al principio de la grilla
+# Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
+# --omit-chile los excluye por completo si se desea un catalogo solo internacional.
+INCLUDE_CHILE = True
+
+# Enlaces verificados (master + variante + segmento HTTP 200, con audio AAC) para los
+# canales nacionales principales. Sustituyen los enlaces 403/geo-bloqueados de iptv-org.
+PRIORITY_OVERRIDES: dict[str, list[str]] = {
+    "TVN.cl@SD": [
+        "https://iptv.bitred.cl/tvn/index.m3u8",
+        "http://186.33.57.100:8000/play/a10b/index.m3u8",
+        "http://138.121.15.230:9002/TVN/index.m3u8",
+    ],
+    "ChileVision.cl@SD": [
+        "https://redirector.dps.live/hls/chv/playlist.m3u8",
+        "http://186.33.57.100:8000/play/a13e/index.m3u8",
+    ],
+    "Mega.cl@SD": [
+        "http://tr.live.clarovtrcdn.vtrplay.com/megahdchi/vxfmt=dp/playlist.m3u8?device_profile=STB_HLS_VCAS_LIVE_HD",
+        "https://pantera1-100gb-cl-movistar.dps.live/mega/mega.smil/playlist.m3u8",
+        "http://186.33.57.100:8000/play/a1h4/index.m3u8",
+    ],
+    "Canal13.cl@SD": [
+        "http://186.33.57.100:8000/play/a1yh/index.m3u8",
+    ],
+    "LaRed.cl@SD": [
+        "https://ddycmnicl95kp.cloudfront.net/live/xmw27slnrnv8/master.m3u8",
+        "http://186.33.57.100:8000/play/a2sz/index.m3u8",
+    ],
+    "Mega2.cl@SD": [
+        "http://186.33.57.100:8000/play/a2q5/index.m3u8",
+    ],
+}
+
+# Canales nacionales clasicos: siempre incluidos y al principio de la grilla (si --include-chile)
 PRIORITY_IDS = [
     "TVN.cl@SD",
     "ChileVision.cl@SD",
@@ -64,11 +97,12 @@ PRIORITY_IDS = [
     "T13EnVivo.cl@SD",
     "TVChile.cl@SD",
     "ADNTV.cl@SD",
-    "MegaFiccion.cl@SD",
-    "MeganoticiasAhora.cl@SD",
     "Mega2.cl@SD",
     "TVN3.cl@SD",
 ]
+
+# Mega Ficucion y Meganoticias Ahora se descuentan: sus unicos enlaces
+# (15.204.196.147:22880) responden 400 y no hay fuentes verificadas publicas.
 
 # Senales de pago redistribuidas en listas publicas: se excluyen por legalidad y estabilidad.
 PAY_TV_PATTERNS = re.compile(
@@ -98,9 +132,13 @@ class Canal:
     nombre: str
     logo: str
     categorias: list[str]
-    url: str
+    urls: list[str]
     headers: dict[str, str] = field(default_factory=dict)
     source: str = ""
+
+    @property
+    def url(self) -> str:
+        return self.urls[0] if self.urls else ""
 
     @property
     def categoria(self) -> str:
@@ -121,6 +159,18 @@ def clean_raw(value: str, limit: int = 500) -> str:
 def clean_attr(value: str, limit: int = 300) -> str:
     """Para nombres y atributos de texto (no URLs ni cabeceras)."""
     return NAME_RE.sub("", clean_raw(value, limit)).strip()[:limit]
+
+
+# Hosts de solo geo/404: se descartan para que no queden canales que no pueden reproducirse.
+DEAD_HOSTS = {"15.204.196.147", "15.204.246.24"}
+
+
+def is_dead_host_url(url: str) -> bool:
+    try:
+        host = urllib.parse.urlsplit(url).hostname
+    except ValueError:
+        return True
+    return host in DEAD_HOSTS
 
 
 def is_allowed_url(url: str, allow_http: bool = True) -> bool:
@@ -201,6 +251,8 @@ def is_allowed_sport(attrs: dict[str, str], nombre: str) -> bool:
 
 def should_exclude(attrs: dict[str, str], nombre: str, url: str) -> str | None:
     combined = f"{attrs.get('tvg-id', '')} {nombre}"
+    if not INCLUDE_CHILE and ".cl@" in attrs.get("tvg-id", "").lower():
+        return "canal-chileno-omitido"
     if BAD_NAME_PATTERNS.search(combined):
         return "geo-blocked/no-24x7/adulto"
     if PAY_TV_PATTERNS.search(combined) and not re.search(r"(?i)bein sports xtra", combined):
@@ -218,39 +270,47 @@ def parse_playlist(text: str, source: str = "") -> list[Canal]:
     headers: dict[str, str] = {}
     canales: list[Canal] = []
 
-    def flush(url: str) -> None:
-        nonlocal pending, headers
+    urls: list[str] = []
+
+    def flush() -> None:
+        nonlocal pending, headers, urls
         if pending is None:
             headers = {}
+            urls = []
             return
         attrs, nombre = pending
-        reason = should_exclude(attrs, nombre, url)
+        tvg_id = attrs.get("tvg-id", "")
+        valid = [u for u in urls if is_allowed_url(u) and should_exclude(attrs, nombre, u) is None]
+        # Los enlaces verificados reemplazan a los 403/geo-bloqueados de iptv-org
+        final_urls = [u for u in PRIORITY_OVERRIDES.get(tvg_id, valid) if is_allowed_url(u)]
+        # Hosts de solo geo/404: se descartan para que no queden canales que no pueden reproducirse.
+        final_urls = [u for u in final_urls if not is_dead_host_url(u)]
         categorias = map_categories(attrs, nombre)
-        if reason is None and categorias and nombre:
+        if final_urls and categorias and nombre and should_exclude(attrs, nombre, final_urls[0]) is None:
             canales.append(
                 Canal(
-                    tvg_id=attrs.get("tvg-id", ""),
+                    tvg_id=tvg_id,
                     nombre=nombre,
                     logo=attrs.get("tvg-logo", ""),
                     categorias=categorias,
-                    url=url,
+                    urls=final_urls,
                     headers=dict(headers),
                     source=source,
                 )
             )
         pending = None
         headers = {}
+        urls = []
 
     for line in lines:
         if not line or line.startswith("#EXTM3U"):
             continue
         if line.startswith("#EXTINF:"):
-            flush("")
+            flush()
             try:
                 pending = parse_extinf(line)
             except ValueError:
                 pending = None
-            # Cabeceras HTTP declaradas en el propio #EXTINF
             headers = {}
             if pending:
                 if pending[0].get("http-user-agent"):
@@ -263,9 +323,9 @@ def parse_playlist(text: str, source: str = "") -> list[Canal]:
                 headers[kv[0][5:]] = clean_raw(kv[1], 300)
         elif line.startswith("#"):
             continue
-        else:
-            flush(line)
-    flush("")
+        elif pending is not None:
+            urls += [clean_raw(line, 600)]
+    flush()
     return canales
 
 
@@ -352,17 +412,19 @@ def render_m3u(canales: list[Canal]) -> str:
             attrs.append(f'tvg-logo="{clean_raw(canal.logo, 400)}"')
         attrs.append(f'group-title="{";".join(clean_attr(c) for c in canal.categorias)}"')
         lines.append(f"#EXTINF:-1 {' '.join(a for a in attrs if a)},{clean_attr(canal.nombre, 120)}")
-        lines.append(clean_raw(canal.url, 600))
+        for u in canal.urls:
+            lines.append(clean_raw(u, 600))
     return "\n".join(lines) + "\n"
 
 
 def http_hosts(canales: Iterable[Canal]) -> list[str]:
     hosts = set()
     for canal in canales:
-        if canal.url.startswith("http://"):
-            host = urllib.parse.urlsplit(canal.url).hostname
-            if host:
-                hosts.add(host)
+        for url in canal.urls:
+            if url.startswith("http://"):
+                host = urllib.parse.urlsplit(url).hostname
+                if host:
+                    hosts.add(host)
     return sorted(hosts)
 
 
@@ -438,7 +500,10 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parent / "config.json")
     parser.add_argument("--playlist-url", default="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/content/canales.m3u")
     parser.add_argument("--ns-config", type=Path, help="Ruta donde escribir network_security_config.xml")
+    parser.add_argument("--omit-chile", action="store_true", help="Omitir todos los canales chilenos")
     args = parser.parse_args()
+    global INCLUDE_CHILE
+    INCLUDE_CHILE = not args.omit_chile
 
     m3u, meta = generate(SOURCES)
     args.out.write_text(m3u, encoding="utf-8")

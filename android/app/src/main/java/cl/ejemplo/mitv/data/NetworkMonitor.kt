@@ -16,4 +16,5 @@ fun trackParamsFor(context: Context): TrackSelectionParameters =
     TrackSelectionParameters.Builder()
         .setMaxVideoSize(Int.MAX_VALUE, if (isOnCellular(context)) 720 else 1080)
         .setMaxVideoBitrate(if (isOnCellular(context)) 2_500_000 else Int.MAX_VALUE)
+        .setPreferredAudioLanguage("es")
         .build()

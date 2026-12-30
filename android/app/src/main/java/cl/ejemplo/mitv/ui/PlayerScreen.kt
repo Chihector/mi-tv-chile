@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -63,8 +65,19 @@ fun PlayerScreen(
                     .setDataSourceFactory(sourceFactory)
                     .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(3)),
             )
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true, // gestiona el foco de audio para que nunca quede silenciado
+            )
+            .setHandleAudioBecomingNoisy(true)
             .build()
-            .apply { trackSelectionParameters = trackParamsFor(context) }
+            .apply {
+                trackSelectionParameters = trackParamsFor(context)
+                volume = 1f
+            }
     }
 
     var urlIndex by remember(canal.id) { mutableIntStateOf(0) }

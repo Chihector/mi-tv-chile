@@ -37,11 +37,14 @@ private fun MiTvApp() {
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<Canal?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
+    var forceNext by remember { mutableStateOf(false) }
 
     LaunchedEffect(reloadKey) {
         loading = true
         error = null
-        repo.load().fold(
+        val force = forceNext
+        forceNext = false
+        repo.load(force = force).fold(
             onSuccess = { canales = it },
             onFailure = { error = it.message ?: "Error al cargar la lista" },
         )
@@ -63,7 +66,8 @@ private fun MiTvApp() {
             isLoading = loading,
             error = error,
             onSelect = { selected = it },
-            onRetry = { reloadKey++ },
+            onRetry = { forceNext = true; reloadKey++ },
+            onRefresh = { forceNext = true; reloadKey++ },
         )
     }
 }

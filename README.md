@@ -4,7 +4,7 @@ APK único en **Kotlin + Jetpack Compose** con catálogo en español (*Canales d
 
 Repo público: **https://github.com/Chihector/mi-tv-chile** · Lista: `https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u`
 
-> **Actualización automática:** `.github/workflows/refresh-playlist.yml` regenera la lista cada **6 horas** y hace push si cambió algún enlace. La app descarga `config.json` + `canales.m3u` al abrirse y cada 30 min: **no tienes que revisar ni actualizar nada a mano**. Solo instalar un APK nuevo si cambiamos el código de la app.
+> **Actualización automática:** además, hay un botón **↻ Actualizar** en la app (arriba a la derecha) que fuerza la recarga inmediata de `config.json` + `canales.m3u`. `.github/workflows/refresh-playlist.yml` regenera la lista cada **6 horas** y hace push si cambió algún enlace. La app descarga `config.json` + `canales.m3u` al abrirse y cada 30 min: **no tienes que revisar ni actualizar nada a mano**. Solo instalar un APK nuevo si cambiamos el código de la app.
 
 ## Estructura rápida
 
@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **291 canales**, con los **13 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega Ficción, Meganoticias Ahora, Mega 2) al inicio de la pestaña *Canales de Chile*, y **168 canales regionales** en la pestaña opcional *Chile Regional*.
+Salida actual: **290 canales**, con los **11 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2) al inicio de la pestaña *Canales de Chile*, y **168 canales regionales** en la pestaña opcional *Chile Regional*. Mega Ficción y Meganoticias Ahora se omiten porque sus únicos enlaces responden 400/403.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
@@ -55,7 +55,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## 4. Pruebas automatizadas
 
 ```bash
-PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v   # 9 pruebas
+PYTHONIOENCODING=utf-8 python -m unittest discover -s content/tests -v   # 12 pruebas
 cd android && ./gradlew :app:testDebugUnitTest                            # 6 pruebas Kotlin
 ```
 

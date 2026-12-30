@@ -19,17 +19,19 @@ class M3uRepository(private val context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
-    suspend fun load(): Result<List<Canal>> = withContext(Dispatchers.IO) {
-        val config = loadConfig()
+    suspend fun load(force: Boolean = false): Result<List<Canal>> = withContext(Dispatchers.IO) {
+        val config = loadConfig(force)
         val playlistUrl = config?.playlistUrl ?: BuildConfig.DEFAULT_CONFIG_URL
         val headers = config?.defaultHeaders.orEmpty()
 
         if (M3uParser.isAllowedUrl(playlistUrl, httpsOnly = true)) {
-            val bucket = System.currentTimeMillis() / TimeUnit.MINUTES.toMillis(
+            val version = if (force) System.currentTimeMillis().toString()
+            else (System.currentTimeMillis() / TimeUnit.MINUTES.toMillis(
                 (config?.refreshIntervalMin ?: 30).toLong()
-            )
-            val url = "$playlistUrl${if ("?" in playlistUrl) "&" else "?"}v=$bucket"
-            val cached = fetch(url, headers, forceCache = false) ?: fetch(url, headers, forceCache = true)
+            )).toString()
+            val url = "$playlistUrl${if ("?" in playlistUrl) "&" else "?"}v=$version"
+            val cached = fetch(url, headers, forceCache = false)
+                ?: if (force) null else fetch(url, headers, forceCache = true)
             val parsed = cached?.let { M3uParser.parse(it) }
             if (!parsed.isNullOrEmpty()) {
                 return@withContext Result.success(parsed.withDefaultHeaders(headers))
@@ -48,9 +50,10 @@ class M3uRepository(private val context: Context) {
     private fun List<Canal>.withDefaultHeaders(defaults: Map<String, String>): List<Canal> =
         if (defaults.isEmpty()) this else map { it.copy(headers = defaults + it.headers) }
 
-    private fun loadConfig(): RemoteConfig? {
-        val url = BuildConfig.DEFAULT_CONFIG_URL
-        if (!M3uParser.isAllowedUrl(url, httpsOnly = true)) return null
+    private fun loadConfig(force: Boolean): RemoteConfig? {
+        val base = BuildConfig.DEFAULT_CONFIG_URL
+        if (!M3uParser.isAllowedUrl(base, httpsOnly = true)) return null
+        val url = if (force) "$base${if ("?" in base) "&" else "?"}v=${System.currentTimeMillis()}" else base
         val fromRed = fetch(url, emptyMap(), forceCache = false)
             ?.let { RemoteConfigParser.parse(it) }
         if (fromRed != null) return fromRed

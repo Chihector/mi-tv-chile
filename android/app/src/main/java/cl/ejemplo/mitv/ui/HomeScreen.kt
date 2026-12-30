@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ fun HomeScreen(
     error: String?,
     onSelect: (Canal) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     val categorias = remember(canales) {
         val presentes = canales.flatMap { it.categorias }.toSet()
@@ -110,10 +112,15 @@ fun HomeScreen(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${visibles.size} canales",
+                if (isLoading) "Actualizando…" else "${visibles.size} canales",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
             )
+            Spacer(Modifier.width(8.dp))
+            TextButton(
+                onClick = onRefresh,
+                enabled = !isLoading,
+            ) { Text("↻ Actualizar") }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
