@@ -12,3 +12,7 @@ android/app/build/
 # Python
 __pycache__/
 *.pyc
+
+# Claves de firma (nunca subirlas al repo)
+*.jks
+*.keystore
