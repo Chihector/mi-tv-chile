@@ -13,14 +13,20 @@ object M3uParser {
         "Fútbol y Deportes",
         "Películas",
         "Series",
+        "Música",
     )
 
     private val SOURCE_TO_APP = mapOf(
         "Cine" to "Películas",
         "Clásicos" to "Películas",
+        "Classic" to "Películas",
+        "Movies" to "Películas",
         "Animación" to "Monitos",
+        "Animation" to "Monitos",
         "Infantil" to "Monitos",
+        "Kids" to "Monitos",
         "Familiar" to "Monitos",
+        "Family" to "Monitos",
         "Deportes" to "Fútbol y Deportes",
         "Noticias" to "Noticias",
         "Series" to "Series",
@@ -29,6 +35,7 @@ object M3uParser {
         "Documental" to "Documentales",
         "Cultura" to "Documentales",
         "Música" to "Música",
+        "Music" to "Música",
         "General" to "General",
     )
 

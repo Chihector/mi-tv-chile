@@ -89,4 +89,18 @@ class M3uParserTest {
         assertEquals("MiTV/1.0", canal.headers["User-Agent"])
         assertEquals(listOf("Películas", "Canales de Chile"), canal.categorias)
     }
+
+    @Test
+    fun mapeaCategoriasDeListasNuevasIncluidaMusica() {
+        val raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="X.us@SD" group-title="Animation;Movies;Music",Canal X
+            https://cdn.ejemplo.cl/x/master.m3u8
+        """.trimIndent()
+
+        val canal = M3uParser.parse(raw).single()
+
+        assertEquals(listOf("Monitos", "Películas", "Música"), canal.categorias)
+        assertTrue(M3uParser.APP_CATEGORIES.contains("Música"))
+    }
 }

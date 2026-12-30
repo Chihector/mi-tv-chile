@@ -27,6 +27,9 @@ SOURCES = {
     "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
     "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
     "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
+    "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
+    "movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
+    "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
 }
 
 MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024  # 12 MB por fuente
@@ -36,9 +39,14 @@ REQUEST_TIMEOUT = 25
 CATEGORY_MAP = {
     "Cine": "Películas",
     "Clásicos": "Películas",
+    "Classic": "Películas",
+    "Movies": "Películas",
     "Animación": "Monitos",
+    "Animation": "Monitos",
     "Infantil": "Monitos",
+    "Kids": "Monitos",
     "Familiar": "Monitos",
+    "Family": "Monitos",
     "Deportes": "Fútbol y Deportes",
     "Noticias": "Noticias",
     "Series": "Series",
@@ -46,21 +54,40 @@ CATEGORY_MAP = {
     "Entretenimiento": "Entretenimiento",
     "Documental": "Documentales",
     "Música": "Música",
+    "Music": "Música",
     "Cultura": "Documentales",
     "General": "General",
 }
 
 APP_CATEGORIES = set(CATEGORY_MAP.values()) | {"Canales de Chile"}
 
-# Orden canonico de las categorias/tabs de la app:
-# Canales de Chile (nacionales), Monitos, Fútbol y Deportes, Películas, Series.
+# Orden canonico de las categorias/tabs de la app.
 APP_CATEGORY_ORDER = [
     "Canales de Chile",
     "Monitos",
     "Fútbol y Deportes",
     "Películas",
     "Series",
+    "Música",
 ]
+
+CATEGORY_SOURCE_CATEGORIES = {
+    "animation": "Monitos",
+    "movies": "Películas",
+    "music": "Música",
+}
+
+SPANISH_REGION_PATTERN = re.compile(
+    r"(?i)(?:\.(?:cl|es|ar|mx|co|pe|uy|ve|bo|py|ec|pa|cr|gt|hn|sv|ni|do|cu|pr)@"
+    r"|@(?:es|latam|hispanic(?:america)?|spain|mexico|argentina|chile|peru|colombia|"
+    r"uruguay|venezuela|bolivia|paraguay|ecuador|panama|costarica|guatemala|honduras|"
+    r"elsalvador|nicaragua|dominicanrepublic|cuba|puertorico)(?:@|\s|$)"
+    r"|\b(?:español|espanol|spanish|latino|latina|latin.?america)\b)"
+)
+NON_SPANISH_NAME_PATTERN = re.compile(
+    r"(?i)\b(?:germany|german|deutsch|france|french|italy|italian|brazil|brazilian|"
+    r"portuguese|united kingdom|poland|polish|turkiye|turkish)\b"
+)
 
 # Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
 # --omit-chile los excluye por completo si se desea un catalogo solo internacional.
@@ -253,6 +280,31 @@ def map_categories(attrs: dict[str, str], nombre: str) -> list[str]:
     return cats
 
 
+def is_curated_category_channel(canal: Canal) -> bool:
+    """Solo acepta las nuevas listas para FAST/FTA HTTPS y variantes en español."""
+    categoria = CATEGORY_SOURCE_CATEGORIES.get(canal.source)
+    if not categoria or categoria not in canal.categorias:
+        return False
+    if not SPANISH_REGION_PATTERN.search(f"{canal.tvg_id} {canal.nombre}"):
+        return False
+    if NON_SPANISH_NAME_PATTERN.search(canal.nombre):
+        return False
+    return bool(canal.urls) and all(
+        is_allowed_url(url, allow_http=False) and is_curated_fast_url(url)
+        for url in canal.urls
+    )
+
+
+def is_curated_fast_url(url: str) -> bool:
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    if host.endswith((".amagi.tv", ".wurl.tv", ".wurl.com", ".otteravision.com")):
+        return True
+    if host == "jmp2.uk" and parsed.path.startswith("/plu-"):
+        return True
+    return host == "origin.dpsgo.com"
+
+
 def is_allowed_sport(attrs: dict[str, str], nombre: str) -> bool:
     key = f"{attrs.get('tvg-id', '')} {nombre}"
     if PAY_TV_PATTERNS.search(key):
@@ -358,8 +410,20 @@ def deduplicate(canales: Iterable[Canal]) -> list[Canal]:
         if not key:
             continue
         prev = best.get(key)
-        if prev is None or score(canal) > score(prev):
+        if prev is None:
             best[key] = canal
+            continue
+        primary, secondary = (canal, prev) if score(canal) > score(prev) else (prev, canal)
+        categorias = list(dict.fromkeys(primary.categorias + secondary.categorias))
+        best[key] = Canal(
+            tvg_id=primary.tvg_id,
+            nombre=primary.nombre,
+            logo=primary.logo or secondary.logo,
+            categorias=categorias,
+            urls=primary.urls,
+            headers=primary.headers or secondary.headers,
+            source=primary.source,
+        )
     return sorted(best.values(), key=lambda c: (c.categoria, c.nombre.casefold()))
 
 
@@ -467,13 +531,22 @@ def download(url: str) -> str:
 
 
 def generate(sources: dict[str, str]) -> tuple[str, dict]:
-    todos = []
+    base_channels = []
+    category_channels = []
     for name, url in sources.items():
         text = download(url)
-        todos.extend(parse_playlist(text, source=name))
-    dedup = deduplicate(todos)
-    final = limit_by_category(
-        dedup,
+        canales = parse_playlist(text, source=name)
+        target_category = CATEGORY_SOURCE_CATEGORIES.get(name)
+        if target_category:
+            canales = [canal for canal in canales if is_curated_category_channel(canal)]
+            for canal in canales:
+                canal.categorias = [target_category]
+            category_channels.extend(canales)
+        else:
+            base_channels.extend(canales)
+
+    base = limit_by_category(
+        deduplicate(base_channels),
         {
             "Canales de Chile": 20,
             "Monitos": 25,
@@ -482,6 +555,11 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
             "Series": 12,
         },
     )
+    additions = limit_by_category(
+        deduplicate(category_channels),
+        {"Monitos": 10, "Películas": 10, "Música": 20},
+    )
+    final = sort_for_app(deduplicate(base + additions))
     m3u = render_m3u(final)
     meta = {
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -497,7 +575,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "canales.m3u")
     parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parent / "config.json")
-    parser.add_argument("--playlist-url", default="https://raw.githubusercontent.com/TU_USUARIO/TU_REPO/main/content/canales.m3u")
+    parser.add_argument(
+        "--playlist-url",
+        default="https://raw.githubusercontent.com/Chihector/mi-tv-chile/main/content/canales.m3u",
+    )
     parser.add_argument("--ns-config", type=Path, help="Ruta donde escribir network_security_config.xml")
     parser.add_argument("--omit-chile", action="store_true", help="Omitir todos los canales chilenos")
     args = parser.parse_args()

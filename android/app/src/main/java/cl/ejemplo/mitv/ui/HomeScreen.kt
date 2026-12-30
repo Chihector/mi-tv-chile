@@ -61,6 +61,11 @@ fun HomeScreen(
     onSelect: (Canal) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
+    isCheckingAppUpdate: Boolean,
+    appUpdateStatus: String?,
+    appUpdateVersion: String?,
+    onCheckAppUpdate: () -> Unit,
+    onInstallAppUpdate: () -> Unit,
 ) {
     val categorias = remember(canales) {
         val presentes = canales.flatMap { it.categorias }.toSet()
@@ -117,10 +122,26 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
             )
             Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = onRefresh,
-                enabled = !isLoading,
-            ) { Text("↻ Actualizar") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onRefresh, enabled = !isLoading) {
+                Text("↻ Actualizar canales")
+            }
+            TextButton(onClick = onCheckAppUpdate, enabled = !isCheckingAppUpdate) {
+                Text(if (isCheckingAppUpdate) "Buscando…" else "Buscar actualización")
+            }
+        }
+        if (appUpdateStatus != null) {
+            Text(
+                appUpdateStatus,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (appUpdateVersion != null) {
+            Button(onClick = onInstallAppUpdate) {
+                Text("Instalar actualización $appUpdateVersion")
+            }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
@@ -167,7 +188,7 @@ fun HomeScreen(
             }
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (isTv) 4 else 2),
+                    columns = GridCells.Adaptive(minSize = if (isTv) 320.dp else 168.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = overscan + 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
