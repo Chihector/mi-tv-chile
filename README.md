@@ -19,7 +19,9 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **276 canales** en español. Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
+Salida actual: **291 canales**, con los **13 nacionales clásicos** (TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega Ficción, Meganoticias Ahora, Mega 2) al inicio de la pestaña *Canales de Chile*, y **168 canales regionales** en la pestaña opcional *Chile Regional*.
+
+Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
 ## 2. URL remota configurada
 

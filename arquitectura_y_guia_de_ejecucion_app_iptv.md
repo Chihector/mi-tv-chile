@@ -65,7 +65,7 @@ Además, la app aplica **topes por tipo de red** (`TrackSelectionParameters`) pa
 ├── content/
 │   ├── generate_playlist.py          # descarga, filtra, deduplica y genera M3U + config + NS config
 │   ├── generate_assets.py            # genera iconos y banner PNG
-│   ├── canales.m3u                   # 276 canales curados (salida)
+│   ├── canales.m3u                   # 291 canales curados (salida)
 │   ├── config.json                   # URL del playlist, intervalo y cabeceras (salida)
 │   └── tests/test_generate_playlist.py
 └── android/
@@ -203,9 +203,9 @@ El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adult
 
 **Categorías de la app** (un canal puede pertenecer a varias; `group-title` usa `;`):
 
-`Canales de Chile` · `Películas` · `Monitos` · `Fútbol y Deportes` · `Noticias` · `Series` · `Entretenimiento` · `Documentales` · `Música` · `General`
+`Canales de Chile` (13 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega Ficción, Meganoticias Ahora, Mega 2**) · `Películas` · `Monitos` · `Fútbol y Deportes` · `Noticias` · `Series` · `Entretenimiento` · `Documentales` · `Música` · `General` · `Chile Regional` (opcional, al final).
 
-Resultado actual: **276 canales** (Canales de Chile 95, Películas 57, General 51, Entretenimiento 49, Monitos 47, Documentales 23, Noticias 20, Series 20, Música 13, Fútbol y Deportes 5).
+Resultado actual: **291 canales** (Canales de Chile 13, Chile Regional 168, Películas 25, Monitos 25, General 15, Entretenimiento 13, Noticias 13, Series 13, Música 11, Documentales 10, Fútbol y Deportes 4).
 
 ### 5.2 Generador y parser
 
@@ -226,7 +226,7 @@ En la app, `data/M3uParser.kt` implementa la misma lógica de lectura, y `data/M
   "refreshIntervalMin": 30,
   "defaultHeaders": { "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)" },
   "categories": ["Canales de Chile", "Películas", "Monitos", "Fútbol y Deportes", "..."],
-  "generator": { "generatedAt": "...", "counts": {}, "total": 276, "sha256": "..." }
+  "generator": { "generatedAt": "...", "counts": {}, "total": 291, "sha256": "..." }
 }
 ```
 
@@ -251,7 +251,7 @@ Esto actualiza **el contenido**, no el código Kotlin: si cambiamos la app habr�
 
 | Fase | Entregable | Verificación ejecutada |
 | --- | --- | --- |
-| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **9/9 OK**; generación real → 276 canales |
+| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **10/10 OK**; generación real → 291 canales |
 | **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **6/6 OK** |
 | **2. Catálogo** | `HomeScreen`, `ChannelCard`, `Theme`, `MainActivity` | Compilación + lint sin errores |
 | **3. Reproductor** | `PlayerScreen` con cabeceras, tope por red, respaldo y `release()` | `assembleDebug` + unit tests |
@@ -315,7 +315,7 @@ Para instalar fuera de Play Store habilita **Instalar aplicaciones desconocidas*
 
 **Verificado automáticamente:**
 
-- [x] `canales.m3u` (276 canales) y `config.json` generados y parseables
+- [x] `canales.m3u` (291 canales, 13 nacionales al frente) y `config.json` generados y parseables
 - [x] Manifiesto dual + banner + `network_security_config.xml` acotado
 - [x] Catálogo con pestañas, búsqueda, logos y foco D-Pad persistente
 - [x] Reproductor con cabeceras, tope por red, respaldo de URL y `release()`
