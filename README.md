@@ -8,7 +8,7 @@ Repo público: **https://github.com/Chihector/mi-tv-chile** · Lista: `https://r
 
 ## Estructura rápida
 
-- `content/generate_playlist.py` — genera `canales.m3u`, `config.json` y `network_security_config.xml` desde fuentes públicas de iptv-org (filtra señales de pago, geo-bloqueadas y adultas).
+- `content/generate_playlist.py` — genera `canales.m3u`, `config.json` y `network_security_config.xml` desde iptv-org y una lista hispano-latina, filtrando señales de pago, geo-bloqueadas, adultas y canales no localizados.
 - `android/` — proyecto Android Studio (Gradle 9.6, AGP 9.4.1, compileSdk 37.2, Media3 1.11.2).
 - `arquitectura_y_guia_de_ejecucion_app_iptv.md` — guía técnica completa.
 
@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **97 canales**; *Canales de Chile* (11 nacionales clásicos), *Monitos* (34), *Fútbol y Deportes* (4), *Películas* (35), *Series* (12) y *Música* (4). Las listas globales de categorías se filtran para aceptar solo enlaces HTTPS de fuentes FAST/FTA reconocidas y variantes regionales en español; se descartan enlaces de terceros sin verificar.
+Salida actual: **94 canales**; *Canales de Chile* (11), *Monitos* (35), *Fútbol y Deportes* (4), *Películas* (21), *Series* (20) y *Música* (4), además de General, Noticias y Documentales. Un canal puede estar en más de una categoría. El contenido curado exige enlaces HTTPS de plataformas FAST/FTA reconocidas y señales en español/LatAm; se descartan enlaces de terceros sin verificar.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
@@ -55,7 +55,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## 4. Pruebas automatizadas
 
 ```bash
-PYTHONIOENCODING=utf-8 python3 -m unittest discover -s content/tests -v   # 16 pruebas
+PYTHONIOENCODING=utf-8 python3 -m unittest discover -s content/tests -v   # 17 pruebas
 cd android && ./gradlew :app:testDebugUnitTest                            # 11 pruebas Kotlin
 ```
 

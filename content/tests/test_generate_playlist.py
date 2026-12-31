@@ -181,6 +181,55 @@ class TestGenerator(unittest.TestCase):
         self.assertFalse(gp.is_curated_category_channel(non_spanish))
         self.assertFalse(gp.is_curated_category_channel(untrusted_host))
 
+    def test_mixed_sources_keep_only_spanish_free_movie_series_and_music(self):
+        movie = gp.Canal(
+            "PlutoTVCineAccion.us@LatAm",
+            "Pluto TV Cine Acción",
+            "",
+            ["Películas"],
+            ["https://jmp2.uk/plu-example.m3u8"],
+            source="latam",
+        )
+        series = gp.Canal(
+            "RCNNovelas.co@SD",
+            "CO RCN Novelas",
+            "",
+            ["Series"],
+            ["https://cdnlive.klicgo.net/rcnnovelas/live/playlist.m3u8"],
+            source="hispano",
+        )
+        music = gp.Canal(
+            "VevoLatino.us@SD",
+            "Vevo Latino",
+            "",
+            ["Música"],
+            ["https://amg00056-amg00056c13-rakuten-es-3246.playouts.now.amagi.tv/playlist.m3u8"],
+            source="hispano",
+        )
+        unrelated = gp.Canal(
+            "EnglishMovie.us@SD",
+            "English Movie",
+            "",
+            ["Películas"],
+            ["https://jmp2.uk/plu-example.m3u8"],
+            source="pluto",
+        )
+        spain_only = gp.Canal(
+            "MyTimeMovieNetwork.es@SD",
+            "MyTime Movie Network Spain",
+            "",
+            ["Películas"],
+            ["https://appletree-mytimespain-rakuten.amagi.tv/playlist.m3u8"],
+            source="pluto",
+        )
+
+        self.assertEqual(gp.curated_source_categories(movie), ["Películas"])
+        self.assertTrue(gp.is_curated_category_channel(movie))
+        self.assertFalse(gp.is_curated_category_channel(series))
+        self.assertTrue(gp.is_curated_category_channel(music))
+        self.assertFalse(gp.is_curated_category_channel(unrelated))
+        self.assertFalse(gp.is_curated_category_channel(spain_only))
+
     def test_overrides_nacionales_reemplazan_urls_403(self):
         raw = """
             #EXTM3U
@@ -192,12 +241,22 @@ class TestGenerator(unittest.TestCase):
             http://186.33.57.100:8000/play/a1h4/index.m3u8
             #EXTINF:-1 tvg-id="Canal13.cl@SD" group-title="General",Canal 13 (Chile)
             http://15.204.246.24:8080/Canal13HD/index.m3u8
+            #EXTINF:-1 tvg-id="LaRed.cl@SD" group-title="General",La Red (Chile)
+            http://15.204.246.24:8080/LaRed/index.m3u8
         """
         canales = {c.tvg_id: c for c in gp.parse_playlist(raw)}
         self.assertNotIn("15.204.246.24", canales["TVN.cl@SD"].url)
         self.assertTrue(canales["TVN.cl@SD"].url.startswith("https://"))
         self.assertTrue(canales["ChileVision.cl@SD"].url.startswith("https://"))
         self.assertIn("clarovtrcdn.vtrplay.com", canales["Mega.cl@SD"].urls[0])
+        self.assertEqual(
+            canales["Canal13.cl@SD"].urls,
+            ["https://redirector.dps.live/hls/13cl/playlist.m3u8"],
+        )
+        self.assertEqual(
+            canales["LaRed.cl@SD"].urls,
+            ["https://ddycmnicl95kp.cloudfront.net/live/xmw27slnrnv8/master.m3u8"],
+        )
         self.assertGreater(len(canales["TVN.cl@SD"].urls), 1)
         # Todos los ids siguen en la categoria nacional
         self.assertTrue(all("Canales de Chile" in c.categorias for c in canales.values()))

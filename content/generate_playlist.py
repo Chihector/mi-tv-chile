@@ -18,7 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -27,6 +27,8 @@ SOURCES = {
     "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
     "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
     "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
+    "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
+    "hispano": "https://raw.githubusercontent.com/oscarbol09/Lista_M3U_VLC/main/canales-hispano-latino-vlc.m3u",
     "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
     "movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
     "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
@@ -76,17 +78,22 @@ CATEGORY_SOURCE_CATEGORIES = {
     "movies": "Películas",
     "music": "Música",
 }
+CURATED_MIXED_SOURCES = {"chile", "latam", "hispano", "espanol", "pluto"}
+CATEGORY_ONLY_MIXED_SOURCES = {"latam", "hispano"}
+CURATED_MIXED_CATEGORIES = ("Películas", "Series", "Música")
 
 SPANISH_REGION_PATTERN = re.compile(
-    r"(?i)(?:\.(?:cl|es|ar|mx|co|pe|uy|ve|bo|py|ec|pa|cr|gt|hn|sv|ni|do|cu|pr)@"
-    r"|@(?:es|latam|hispanic(?:america)?|spain|mexico|argentina|chile|peru|colombia|"
+    r"(?i)(?:\.(?:cl|ar|mx|co|pe|uy|ve|bo|py|ec|pa|cr|gt|hn|sv|ni|do|cu|pr)@"
+    r"|@(?:es|latam|hispanic(?:america)?|mexico|argentina|chile|peru|colombia|"
     r"uruguay|venezuela|bolivia|paraguay|ecuador|panama|costarica|guatemala|honduras|"
     r"elsalvador|nicaragua|dominicanrepublic|cuba|puertorico)(?:@|\s|$)"
     r"|\b(?:español|espanol|spanish|latino|latina|latin.?america)\b)"
 )
 NON_SPANISH_NAME_PATTERN = re.compile(
     r"(?i)\b(?:germany|german|deutsch|france|french|italy|italian|brazil|brazilian|"
-    r"portuguese|united kingdom|poland|polish|turkiye|turkish)\b"
+    r"portuguese|united kingdom|poland|polish|turkiye|turkish|alemania|alem[aá]n|"
+    r"francia|franc[eé]s|italia|italian[oa]|brasil|brasileñ[oa]|portugu[eé]s|"
+    r"reino unido|polonia|polac[oa]|turqu[ií]a|turc[oa])\b"
 )
 
 # Los canales nacionales se incluyen y priorizan con enlaces verificados (PRIORITY_OVERRIDES).
@@ -111,11 +118,10 @@ PRIORITY_OVERRIDES: dict[str, list[str]] = {
         "http://186.33.57.100:8000/play/a1h4/index.m3u8",
     ],
     "Canal13.cl@SD": [
-        "http://186.33.57.100:8000/play/a1yh/index.m3u8",
+        "https://redirector.dps.live/hls/13cl/playlist.m3u8",
     ],
     "LaRed.cl@SD": [
         "https://ddycmnicl95kp.cloudfront.net/live/xmw27slnrnv8/master.m3u8",
-        "http://186.33.57.100:8000/play/a2sz/index.m3u8",
     ],
     "Mega2.cl@SD": [
         "http://186.33.57.100:8000/play/a2q5/index.m3u8",
@@ -280,10 +286,18 @@ def map_categories(attrs: dict[str, str], nombre: str) -> list[str]:
     return cats
 
 
-def is_curated_category_channel(canal: Canal) -> bool:
-    """Solo acepta las nuevas listas para FAST/FTA HTTPS y variantes en español."""
+def curated_source_categories(canal: Canal) -> list[str]:
     categoria = CATEGORY_SOURCE_CATEGORIES.get(canal.source)
-    if not categoria or categoria not in canal.categorias:
+    if categoria:
+        return [categoria] if categoria in canal.categorias else []
+    if canal.source in CURATED_MIXED_SOURCES:
+        return [cat for cat in CURATED_MIXED_CATEGORIES if cat in canal.categorias]
+    return []
+
+
+def is_curated_category_channel(canal: Canal) -> bool:
+    """Solo acepta listas curadas para FAST/FTA HTTPS y variantes en español."""
+    if not curated_source_categories(canal):
         return False
     if not SPANISH_REGION_PATTERN.search(f"{canal.tvg_id} {canal.nombre}"):
         return False
@@ -537,11 +551,23 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
         text = download(url)
         canales = parse_playlist(text, source=name)
         target_category = CATEGORY_SOURCE_CATEGORIES.get(name)
-        if target_category:
+        if target_category or name in CATEGORY_ONLY_MIXED_SOURCES:
             canales = [canal for canal in canales if is_curated_category_channel(canal)]
             for canal in canales:
-                canal.categorias = [target_category]
+                canal.categorias = curated_source_categories(canal)
             category_channels.extend(canales)
+        elif name in CURATED_MIXED_SOURCES:
+            for canal in canales:
+                categorias = curated_source_categories(canal)
+                if categorias and is_curated_category_channel(canal):
+                    category_channels.append(replace(canal, categorias=categorias))
+                categorias_base = [
+                    categoria
+                    for categoria in canal.categorias
+                    if categoria not in CURATED_MIXED_CATEGORIES
+                ]
+                if categorias_base:
+                    base_channels.append(replace(canal, categorias=categorias_base))
         else:
             base_channels.extend(canales)
 
@@ -557,7 +583,7 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
     )
     additions = limit_by_category(
         deduplicate(category_channels),
-        {"Monitos": 10, "Películas": 10, "Música": 20},
+        {"Monitos": 10, "Películas": 20, "Series": 20, "Música": 20},
     )
     final = sort_for_app(deduplicate(base + additions))
     m3u = render_m3u(final)
