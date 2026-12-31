@@ -16,3 +16,4 @@ __pycache__/
 # Claves de firma (nunca subirlas al repo)
 *.jks
 *.keystore
+android/key.properties

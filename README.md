@@ -62,9 +62,13 @@ cd android && ./gradlew :app:testDebugUnitTest                            # 13 p
 > [!NOTE]
 > Si Gradle falla al lanzar los tests con `Could not find or load main class`, revisa que tu `PATH` no contenga comillas sobrantes (en este entorno había una entrada `GitHub CLI":` que se sanea antes de ejecutar `./gradlew`).
 
-## 5. Actualizar la app desde GitHub Releases
+## 5. Publicar y actualizar la APK
 
-Este checkout prepara la versión **1.1.0** (`versionCode=2`). En **Buscar actualización**, la app consulta el último release público, descarga `mi-tv-chile.apk` y abre el instalador de Android. Android requiere que confirmes la instalación y que permitas instalar desde Mi TV Chile. Para publicar esta versión, crea el tag `v1.1.0` y adjunta el APK firmado como `mi-tv-chile.apk`; las versiones siguientes deben aumentar ambos números. Debe conservarse la misma clave de firma que la versión instalada; si se pierde o cambia, Android no permitirá actualizar sobre ella.
+La app consulta GitHub Releases y espera un asset llamado `mi-tv-chile.apk`. El workflow `release-android.yml` crea ese release al subir un tag que coincida con `versionName` (ahora `v1.1.0`) y firma con la configuración privada.
+
+Esta versión usa una **clave nueva**. Para el primer cambio desde el APK público `v1.0`, Android exige desinstalar la instalación anterior e instalar `mi-tv-chile.apk` de `v1.1.0`; después, las versiones futuras deben conservar esta clave y aumentar `versionCode`/`versionName`. La desinstalación puede borrar los datos locales de la app.
+
+La clave y `android/key.properties` son locales e ignorados por Git. Consérvalos con una copia de seguridad segura. Para habilitar el workflow, guarda en GitHub Actions los secretos `MITV_KEYSTORE_BASE64`, `MITV_KEYSTORE_PASSWORD`, `MITV_KEY_ALIAS` y `MITV_KEY_PASSWORD`. No subas el keystore ni pegues contraseñas en commits o issues. Android pide confirmar la instalación cuando la app detecta un release nuevo.
 
 ## Seguridad y legalidad
 

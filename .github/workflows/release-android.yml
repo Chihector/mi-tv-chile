@@ -1,0 +1,63 @@
+name: Publicar APK Android
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Verificar que la etiqueta coincida con la app
+        run: |
+          version="$(grep -oE 'versionName = "[^"]+"' android/app/build.gradle.kts | cut -d '"' -f 2)"
+          test "v${version}" = "$GITHUB_REF_NAME"
+
+      - name: Preparar firma desde secretos
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MITV_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MITV_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MITV_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MITV_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/mitv-release-v1.1.jks
+          umask 077
+          {
+            printf 'storeFile=mitv-release-v1.1.jks\n'
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Probar, revisar y construir APK firmado
+        run: |
+          cd android
+          ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+
+      - name: Crear GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "android/app/build/outputs/apk/release/app-release.apk#mi-tv-chile.apk" \
+            --title "Mi TV Chile $GITHUB_REF_NAME" \
+            --generate-notes \
+            --repo "$GITHUB_REPOSITORY"

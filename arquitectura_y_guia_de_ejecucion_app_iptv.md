@@ -247,6 +247,12 @@ app descarga config.json + canales.m3u al abrir / cada 30 min → canal actualiz
 
 Esto actualiza **el contenido**, no el código Kotlin: si cambiamos la app habrá que instalar un APK nuevo.
 
+### 5.5 Publicar una APK firmada
+
+`.github/workflows/release-android.yml` construye la APK y la publica como `mi-tv-chile.apk` al subir un tag `v*` que coincida con `versionName`. Requiere los secretos de GitHub Actions `MITV_KEYSTORE_BASE64`, `MITV_KEYSTORE_PASSWORD`, `MITV_KEY_ALIAS` y `MITV_KEY_PASSWORD`. La clave local vive en `android/mitv-release-v1.1.jks` y `android/key.properties`; ambos se excluyen de Git y deben guardarse con respaldo seguro.
+
+La transición de `v1.0` usa una clave nueva, así que primero hay que desinstalar la versión anterior e instalar `v1.1.0`; después, todas las APK futuras deben conservar la nueva clave y subir `versionCode`.
+
 ---
 
 ## 6. Fases ejecutadas y verificación
@@ -307,7 +313,7 @@ Para instalar fuera de Play Store habilita **Instalar aplicaciones desconocidas*
 | El canal no cambia de calidad | Stream único, no master HLS | No hay ABR posible; buscar `master.m3u8` |
 | En TV las flechas no mueven el foco | Tarjeta no enfocable o foco perdido al recargar | `focusable()` + `focusRequester()` + `key` estable + `rememberSaveable` |
 | La app no aparece en el launcher de TV | Falta `LEANBACK_LAUNCHER` o banner | Verificar manifiesto y `res/drawable-nodpi/tv_banner.png` |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Distinta clave de firma | Reutilizar `mitv.jks` o desinstalar la versión anterior |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Distinta clave de firma | En la transición v1.0, desinstalar la versión anterior; luego conservar la nueva clave |
 | `adb connect` no conecta | Otra red, firewall o ADB de red apagado | Mismo Wi-Fi, puerto `5555`, `adb pair` en Android 11+ |
 | Tests Gradle fallan con `Could not find or load main class` | `PATH` con comillas mal formadas | Sanear `PATH` antes de invocar `./gradlew` |
 
