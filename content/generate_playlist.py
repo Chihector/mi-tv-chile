@@ -299,14 +299,17 @@ def is_curated_category_channel(canal: Canal) -> bool:
     """Solo acepta listas curadas para FAST/FTA HTTPS y variantes en español."""
     if not curated_source_categories(canal):
         return False
-    if not SPANISH_REGION_PATTERN.search(f"{canal.tvg_id} {canal.nombre}"):
-        return False
     if NON_SPANISH_NAME_PATTERN.search(canal.nombre):
         return False
-    return bool(canal.urls) and all(
+    trusted_urls = bool(canal.urls) and all(
         is_allowed_url(url, allow_http=False) and is_curated_fast_url(url)
         for url in canal.urls
     )
+    if not trusted_urls:
+        return False
+    if canal.source in {"espanol", "pluto"}:
+        return True
+    return bool(SPANISH_REGION_PATTERN.search(f"{canal.tvg_id} {canal.nombre}"))
 
 
 def is_curated_fast_url(url: str) -> bool:
@@ -583,7 +586,7 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
     )
     additions = limit_by_category(
         deduplicate(category_channels),
-        {"Monitos": 10, "Películas": 20, "Series": 20, "Música": 20},
+        {"Monitos": 10, "Películas": 40, "Series": 30, "Música": 20},
     )
     final = sort_for_app(deduplicate(base + additions))
     m3u = render_m3u(final)

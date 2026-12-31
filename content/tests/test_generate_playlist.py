@@ -214,20 +214,29 @@ class TestGenerator(unittest.TestCase):
             ["https://jmp2.uk/plu-example.m3u8"],
             source="pluto",
         )
+        untrusted = gp.Canal(
+            "EnglishMovie.us@SD",
+            "English Movie",
+            "",
+            ["Películas"],
+            ["https://third-party.example/live.m3u8"],
+            source="pluto",
+        )
         spain_only = gp.Canal(
             "MyTimeMovieNetwork.es@SD",
             "MyTime Movie Network Spain",
             "",
             ["Películas"],
             ["https://appletree-mytimespain-rakuten.amagi.tv/playlist.m3u8"],
-            source="pluto",
+            source="movies",
         )
 
         self.assertEqual(gp.curated_source_categories(movie), ["Películas"])
         self.assertTrue(gp.is_curated_category_channel(movie))
         self.assertFalse(gp.is_curated_category_channel(series))
         self.assertTrue(gp.is_curated_category_channel(music))
-        self.assertFalse(gp.is_curated_category_channel(unrelated))
+        self.assertTrue(gp.is_curated_category_channel(unrelated))
+        self.assertFalse(gp.is_curated_category_channel(untrusted))
         self.assertFalse(gp.is_curated_category_channel(spain_only))
 
     def test_overrides_nacionales_reemplazan_urls_403(self):

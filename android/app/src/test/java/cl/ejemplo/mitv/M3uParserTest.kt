@@ -108,6 +108,26 @@ class M3uParserTest {
     }
 
     @Test
+    fun conservaCategoriasDePeliculasSeriesYMusica() {
+        val raw = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="Movie.us@LatAm" group-title="Películas",Cine Latino
+            https://jmp2.uk/plu-movie.m3u8
+            #EXTINF:-1 tvg-id="Series.us@LatAm" group-title="Series",Series Latinas
+            https://jmp2.uk/plu-series.m3u8
+            #EXTINF:-1 tvg-id="Music.us@LatAm" group-title="Música",Música Latina
+            https://jmp2.uk/plu-music.m3u8
+        """.trimIndent()
+
+        val canales = M3uParser.parse(raw)
+
+        assertEquals(
+            listOf(listOf("Películas"), listOf("Series"), listOf("Música")),
+            canales.map { it.categorias },
+        )
+    }
+
+    @Test
     fun incluyeLosCanalesChilenosDelPlaylist() {
         val raw = """
             #EXTM3U

@@ -65,7 +65,7 @@ La app permite la resolución y bitrate de la fuente; ExoPlayer usa ABR para baj
 ├── content/
 │   ├── generate_playlist.py          # descarga, filtra, deduplica y genera M3U + config + NS config
 │   ├── generate_assets.py            # genera iconos y banner PNG
-│   ├── canales.m3u                   # 94 canales curados (salida)
+│   ├── canales.m3u                   # 126 canales curados (salida)
 │   ├── config.json                   # URL del playlist, intervalo y cabeceras (salida)
 │   └── tests/test_generate_playlist.py
 └── android/
@@ -206,7 +206,7 @@ El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adult
 
 `Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Monitos` · `Fútbol y Deportes` · `Películas` · `Series` · `Música`.
 
-Resultado actual: **94 canales** (Canales de Chile 11, Monitos 35, Fútbol y Deportes 4, Películas 21, Series 20, Música 4, además de General, Noticias y Documentales; un canal puede estar en más de una categoría). Las películas, series y música se limitan a enlaces HTTPS de plataformas FAST/FTA reconocidas y variantes en español/LatAm; las señales de cable redistribuidas, adultas, geo-bloqueadas y los canales regionales chilenos no nacionales se excluyen.
+Resultado actual: **126 canales** (Canales de Chile 11, Monitos 35, Fútbol y Deportes 4, Películas 40, Series 30, Música 10, además de General, Noticias y Documentales; un canal puede estar en más de una categoría). Se conservan canales FAST gratuitos de Pluto TV y fuentes en español; las nuevas incorporaciones se limitan a hosts reconocidos y se prioriza Latinoamérica/Chile. Las señales redistribuidas, adultas, geo-bloqueadas y los canales regionales chilenos no nacionales se excluyen.
 
 ### 5.2 Generador y parser
 
@@ -227,7 +227,7 @@ En la app, `data/M3uParser.kt` implementa la misma lógica de lectura, y `data/M
   "refreshIntervalMin": 30,
   "defaultHeaders": { "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)" },
   "categories": ["Canales de Chile", "Monitos", "Fútbol y Deportes", "Películas", "Series", "Música"],
-  "generator": { "generatedAt": "...", "counts": {}, "total": 94, "sha256": "..." }
+  "generator": { "generatedAt": "...", "counts": {}, "total": 126, "sha256": "..." }
 }
 ```
 
@@ -252,8 +252,8 @@ Esto actualiza **el contenido**, no el código Kotlin: si cambiamos la app habr�
 
 | Fase | Entregable | Verificación ejecutada |
 | --- | --- | --- |
-| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **17/17 OK**; generación real → 94 canales |
-| **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **11/11 OK** |
+| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **17/17 OK**; generación real → 126 canales |
+| **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **12/12 OK** |
 | **2. Catálogo** | `HomeScreen`, `ChannelCard`, `Theme`, `MainActivity` | Compilación + lint sin errores |
 | **3. Reproductor** | `PlayerScreen` con cabeceras, tope por red, respaldo y `release()` | `assembleDebug` + unit tests |
 | **4. Seguridad** | Whitelist cleartext, validación de URLs/cabeceras, OSV, Lint | OSV.dev: **0 CVEs** en deps fijadas; `lintDebug` → **0 errores** |
@@ -316,7 +316,7 @@ Para instalar fuera de Play Store habilita **Instalar aplicaciones desconocidas*
 
 **Verificado automáticamente:**
 
-- [x] `canales.m3u` (94 canales, 11 nacionales al frente) y `config.json` generados y parseables
+- [x] `canales.m3u` (126 canales, 11 nacionales al frente) y `config.json` generados y parseables
 - [x] Manifiesto dual + banner + `network_security_config.xml` acotado
 - [x] Catálogo con pestañas, búsqueda, logos y foco D-Pad persistente
 - [x] Reproductor con cabeceras, tope por red, respaldo de URL y `release()`

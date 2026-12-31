@@ -13,7 +13,7 @@
     "Música"
   ],
   "generator": {
-    "generatedAt": "2026-12-31T00:03:28+00:00",
+    "generatedAt": "2026-12-31T00:09:37+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
@@ -29,13 +29,13 @@
       "General": 7,
       "Noticias": 3,
       "Documentales": 1,
+      "Películas": 40,
       "Monitos": 35,
-      "Series": 20,
+      "Series": 30,
       "Fútbol y Deportes": 4,
-      "Películas": 21,
-      "Música": 4
+      "Música": 10
     },
-    "total": 94,
-    "sha256": "03f13bacb38ba53b152d4297e84bd9ed2f1a9cfa2b6d15431cc0b2a824206a50"
+    "total": 126,
+    "sha256": "398ae6d39b75e880205adeca09bc0ab6c762f6b4efc33bbb18aa1a343abfefa5"
   }
 }
