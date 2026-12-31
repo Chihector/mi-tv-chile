@@ -29,6 +29,7 @@ SOURCES = {
     "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
     "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
     "hispano": "https://raw.githubusercontent.com/oscarbol09/Lista_M3U_VLC/main/canales-hispano-latino-vlc.m3u",
+    "sports": "https://iptv-org.github.io/iptv/categories/sports.m3u",
     "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
     "movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
     "music": "https://iptv-org.github.io/iptv/categories/music.m3u",
@@ -50,6 +51,7 @@ CATEGORY_MAP = {
     "Familiar": "Monitos",
     "Family": "Monitos",
     "Deportes": "Fútbol y Deportes",
+    "Sports": "Fútbol y Deportes",
     "Noticias": "Noticias",
     "Series": "Series",
     "Comedia": "Entretenimiento",
@@ -77,6 +79,7 @@ CATEGORY_SOURCE_CATEGORIES = {
     "animation": "Monitos",
     "movies": "Películas",
     "music": "Música",
+    "sports": "Fútbol y Deportes",
 }
 CURATED_MIXED_SOURCES = {"chile", "latam", "hispano", "espanol", "pluto"}
 CATEGORY_ONLY_MIXED_SOURCES = {"latam", "hispano"}
@@ -151,17 +154,18 @@ PRIORITY_IDS = [
 PAY_TV_PATTERNS = re.compile(
     r"(?i)(?:^|[^a-z])(?:espn|foxsports|fox sports|dsports|tntsports|tnt sports"
     r"|dazn|movistar|canal\+|star\+|sky sports|eurosport|nbc sports|cbs sports"
-    r"|golf channel|nba tv|mlb network|bein sports(?! xtra)|claro video)"
+    r"|golf channel|nba tv|mlb network|bein sports(?! xtra)|claro video"
+    r"|el canal del futbol)"
 )
 
 BAD_NAME_PATTERNS = re.compile(
     r"(?i)(?:geo-blocked|not 24/7|\bxxx\b|\badult\b|\bnsfw\b)"
 )
 
-# Fuentes legales/gratuitas de futbol en espanol que si se conservan en la categoria deportes
+# Marcas deportivas gratuitas permitidas; las fuentes de terceros no verificadas se excluyen.
 ALLOWED_SPORTS = re.compile(
-    r"(?i)(?:fifaplus|beinsportsxtra|clarosports|crtv\.cl|"
-    r"elcanaldelfutbol|deportes13|canal13|tvn|chilevision|mega\b)"
+    r"(?i)(?:fifaplus|beinsportsxtra|crtv\.cl|"
+    r"deportes13|canal13|tvn|chilevision|mega\b)"
 )
 
 ATTR_RE = re.compile(r"""([\w-]+)="([^"]*)""")
@@ -309,6 +313,8 @@ def is_curated_category_channel(canal: Canal) -> bool:
         return False
     if canal.source in {"espanol", "pluto"}:
         return True
+    if canal.source == "sports" and canal.tvg_id.casefold() == "beinsportsxtra.us@sd":
+        return True
     return bool(SPANISH_REGION_PATTERN.search(f"{canal.tvg_id} {canal.nombre}"))
 
 
@@ -410,12 +416,13 @@ def parse_playlist(text: str, source: str = "") -> list[Canal]:
 
 
 def score(canal: Canal) -> tuple:
-    """Prioriza HTTPS, logo, cabeceras y nombre sin resolucion redundante."""
+    """Prioriza HTTPS, metadatos y la variante de FIFA+ para Hispanoamérica."""
     return (
         1 if canal.url.startswith("https://") else 0,
         1 if canal.logo else 0,
         1 if canal.headers else 0,
         1 if canal.source == "chile" else 0,
+        1 if canal.tvg_id.casefold() == "fifaplus.uk@hispanicamerica" else 0,
         -len(canal.nombre),
     )
 
@@ -586,7 +593,13 @@ def generate(sources: dict[str, str]) -> tuple[str, dict]:
     )
     additions = limit_by_category(
         deduplicate(category_channels),
-        {"Monitos": 10, "Películas": 40, "Series": 30, "Música": 20},
+        {
+            "Monitos": 10,
+            "Fútbol y Deportes": 15,
+            "Películas": 40,
+            "Series": 30,
+            "Música": 20,
+        },
     )
     final = sort_for_app(deduplicate(base + additions))
     m3u = render_m3u(final)

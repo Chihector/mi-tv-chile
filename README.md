@@ -19,7 +19,7 @@ python content/generate_playlist.py --ns-config android/app/src/main/res/xml/net
 python content/generate_assets.py   # solo si quieres regenerar iconos/banner
 ```
 
-Salida actual: **126 canales**; *Canales de Chile* (11), *Monitos* (35), *Fútbol y Deportes* (4), *Películas* (40), *Series* (30) y *Música* (10), además de General, Noticias y Documentales. Un canal puede estar en más de una categoría. Se conservan canales gratuitos de Pluto TV y fuentes en español; el contenido añadido exige hosts FAST/FTA reconocidos y se prioriza Latinoamérica/Chile.
+Salida actual: **125 canales**; *Canales de Chile* (11), *Monitos* (35), *Fútbol y Deportes* (3), *Películas* (40), *Series* (30) y *Música* (10), además de General, Noticias y Documentales. Un canal puede estar en más de una categoría. Se conservan canales gratuitos de Pluto TV y fuentes en español; el contenido añadido exige hosts FAST/FTA reconocidos y se prioriza Latinoamérica/Chile.
 
 Para que la app se actualice sin recompilar, sube `content/canales.m3u` y `content/config.json` a tu repositorio de GitHub.
 
@@ -55,8 +55,8 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ## 4. Pruebas automatizadas
 
 ```bash
-PYTHONIOENCODING=utf-8 python3 -m unittest discover -s content/tests -v   # 17 pruebas
-cd android && ./gradlew :app:testDebugUnitTest                            # 12 pruebas Kotlin
+PYTHONIOENCODING=utf-8 python3 -m unittest discover -s content/tests -v   # 19 pruebas
+cd android && ./gradlew :app:testDebugUnitTest                            # 13 pruebas Kotlin
 ```
 
 > [!NOTE]

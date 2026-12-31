@@ -18,6 +18,8 @@ http://138.59.177.78:9999/play/bob/index.m3u8
 https://espn.example/live.m3u8
 #EXTINF:-1 tvg-id="FIFAPlus.uk@HispanicAmerica" group-title="Deportes",FIFA+ Hispanoamérica
 https://fifa.example/live.m3u8
+#EXTINF:-1 tvg-id="ElCanaldelFutbol.ec@SD" group-title="Deportes",El Canal del Futbol
+http://186.33.57.100:8000/play/a2bk/index.m3u8
 #EXTINF:-1 tvg-id="Bloq.us@SD" group-title="Cine",Canal Bloqueado [Geo-blocked]
 https://geo.example/live.m3u8
 #EXTINF:-1 tvg-id="UA.us@SD" http-user-agent="Mozilla/5.0 (X11; Linux)" http-referrer="https://vaughn.live/" group-title="Cine",Con Cabeceras
@@ -61,6 +63,7 @@ class TestGenerator(unittest.TestCase):
         self.assertIn("Monitos", by_id["Bob.us@LatAm"].categorias)
         self.assertIn("Fútbol y Deportes", by_id["FIFAPlus.uk@HispanicAmerica"].categorias)
         self.assertNotIn("ESPN3LatinAmerica.us@South", by_id)  # señal de pago
+        self.assertNotIn("ElCanaldelFutbol.ec@SD", by_id)  # señal de pago
         self.assertNotIn("Bloq.us@SD", by_id)  # geo-blocked
         self.assertNotIn("Evil.us@SD", by_id)  # javascript:
         self.assertEqual(
@@ -84,6 +87,30 @@ class TestGenerator(unittest.TestCase):
 
         self.assertEqual(len(result), 1)
         self.assertEqual(set(result[0].categorias), {"Películas", "Música"})
+
+    def test_deduplicate_prefiere_fifa_plus_hispanoamericano(self):
+        spain = gp.Canal(
+            "FIFAPlus.uk@Spain",
+            "FIFA+ Spain",
+            "https://img.example/fifa.png",
+            ["Fútbol y Deportes"],
+            ["https://spain.wurl.com/live.m3u8"],
+            source="espanol",
+        )
+        latam = gp.Canal(
+            "FIFAPlus.uk@HispanicAmerica",
+            "FIFA+ Hispanoamérica",
+            "https://img.example/fifa.png",
+            ["Fútbol y Deportes"],
+            ["https://latam.wurl.com/live.m3u8"],
+            source="espanol",
+        )
+
+        result = gp.deduplicate([spain, latam])
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0].tvg_id, "FIFAPlus.uk@HispanicAmerica")
+        self.assertEqual(result[0].url, "https://latam.wurl.com/live.m3u8")
 
     def test_render_m3u_valido(self):
         canales = gp.parse_playlist(SAMPLE, source="test")
@@ -180,6 +207,45 @@ class TestGenerator(unittest.TestCase):
         self.assertFalse(gp.is_curated_category_channel(unlocalized))
         self.assertFalse(gp.is_curated_category_channel(non_spanish))
         self.assertFalse(gp.is_curated_category_channel(untrusted_host))
+
+    def test_sports_source_accepts_only_free_fast_and_regional_channels(self):
+        latin_fifa = gp.Canal(
+            "FIFAPlus.uk@HispanicAmerica",
+            "FIFA+ Hispanoamérica",
+            "",
+            ["Fútbol y Deportes"],
+            ["https://fifa.wurl.com/live.m3u8"],
+            source="sports",
+        )
+        free_bein = gp.Canal(
+            "beINSportsXTRA.us@SD",
+            "beIN SPORTS XTRA",
+            "",
+            ["Fútbol y Deportes"],
+            ["https://bein-xtra.amagi.tv/live.m3u8"],
+            source="sports",
+        )
+        non_latin_fifa = gp.Canal(
+            "FIFAPlus.uk@English",
+            "FIFA+ English",
+            "",
+            ["Fútbol y Deportes"],
+            ["https://fifa.wurl.com/live.m3u8"],
+            source="sports",
+        )
+        untrusted = gp.Canal(
+            "FIFAPlus.uk@HispanicAmerica",
+            "FIFA+ Hispanoamérica",
+            "",
+            ["Fútbol y Deportes"],
+            ["https://third-party.example/live.m3u8"],
+            source="sports",
+        )
+
+        self.assertTrue(gp.is_curated_category_channel(latin_fifa))
+        self.assertTrue(gp.is_curated_category_channel(free_bein))
+        self.assertFalse(gp.is_curated_category_channel(non_latin_fifa))
+        self.assertFalse(gp.is_curated_category_channel(untrusted))
 
     def test_mixed_sources_keep_only_spanish_free_movie_series_and_music(self):
         movie = gp.Canal(

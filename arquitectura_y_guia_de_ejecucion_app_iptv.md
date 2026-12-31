@@ -65,7 +65,7 @@ La app permite la resolución y bitrate de la fuente; ExoPlayer usa ABR para baj
 ├── content/
 │   ├── generate_playlist.py          # descarga, filtra, deduplica y genera M3U + config + NS config
 │   ├── generate_assets.py            # genera iconos y banner PNG
-│   ├── canales.m3u                   # 126 canales curados (salida)
+│   ├── canales.m3u                   # 125 canales curados (salida)
 │   ├── config.json                   # URL del playlist, intervalo y cabeceras (salida)
 │   └── tests/test_generate_playlist.py
 └── android/
@@ -197,22 +197,23 @@ fun trackParamsFor(context: Context): TrackSelectionParameters =
 | --- | --- | --- |
 | Chile | `https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u` | Canal 13, Chilevisión, Mega, 24 Horas, señales regionales |
 | Español | `https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u` | Cine, animación, deportes y noticias en español |
+| Deportes | `https://iptv-org.github.io/iptv/categories/sports.m3u` | Señales FAST gratuitas con host verificado; prioriza Latinoamérica y conserva beIN XTRA |
 | Pluto TV (FAST oficial) | `https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u` | *Cine en español*, *Cine Adrenalina*, *Cine Terror*, *Nickelodeon en español*, *Bob Esponja*, *Avatar* |
 | Animation, Movies y Music | `https://iptv-org.github.io/iptv/categories/{animation,movies,music}.m3u` | Complementos filtrados a variantes en español y hosts HTTPS FAST/FTA reconocidos |
 
-El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adulto y señales de pago redistribuidas (*ESPN, Fox Sports, DSports, TNT Sports, DAZN, Movistar+…*). Para Fútbol y Deportes conserva fuentes legales/gratuitas: **FIFA+ Hispanoamérica**, **beIN SPORTS XTRA en Español**, **Claro Sports**, **CRTV Chile**, **El Canal del Fútbol**.
+El generador **excluye**: canales `[Geo-blocked]`, `[Not 24/7]`, contenido adulto y señales de pago o no verificadas (*ESPN, Fox Sports, DSports, TNT Sports, DAZN, Movistar+, El Canal del Fútbol…*). Para Fútbol y Deportes conserva señales FAST gratuitas verificadas: **FIFA+ Hispanoamérica**, **beIN SPORTS XTRA** y **beIN SPORTS XTRA en Español**.
 
 **Categorías de la app** (un canal puede pertenecer a varias; `group-title` usa `;`):
 
 `Canales de Chile` (11 nacionales clásicos, en este orden: **TVN, ChileVisión, Mega, Canal 13, La Red, TV+, 24 Horas, T13, TV Chile, ADN TV, Mega 2**) · `Monitos` · `Fútbol y Deportes` · `Películas` · `Series` · `Música`.
 
-Resultado actual: **126 canales** (Canales de Chile 11, Monitos 35, Fútbol y Deportes 4, Películas 40, Series 30, Música 10, además de General, Noticias y Documentales; un canal puede estar en más de una categoría). Se conservan canales FAST gratuitos de Pluto TV y fuentes en español; las nuevas incorporaciones se limitan a hosts reconocidos y se prioriza Latinoamérica/Chile. Las señales redistribuidas, adultas, geo-bloqueadas y los canales regionales chilenos no nacionales se excluyen.
+Resultado actual: **125 canales** (Canales de Chile 11, Monitos 35, Fútbol y Deportes 3, Películas 40, Series 30, Música 10, además de General, Noticias y Documentales; un canal puede estar en más de una categoría). Se conservan canales FAST gratuitos de Pluto TV y fuentes en español; las nuevas incorporaciones se limitan a hosts reconocidos y se prioriza Latinoamérica/Chile. Las señales redistribuidas, adultas, geo-bloqueadas y los canales regionales chilenos no nacionales se excluyen.
 
 ### 5.2 Generador y parser
 
 `python content/generate_playlist.py --ns-config android/app/src/main/res/xml/network_security_config.xml`:
 
-1. Descarga las 8 fuentes por **HTTPS** con timeout y límite de 12 MB; las listas globales de categorías pasan filtros adicionales de host FAST/FTA y región española/latinoamericana.
+1. Descarga las 9 fuentes por **HTTPS** con timeout y límite de 12 MB; las listas globales de categorías pasan filtros adicionales de host FAST/FTA y región española/latinoamericana.
 2. Parsea `#EXTINF` con la **primera coma fuera de comillas** (soporta nombres con comas), BOM/CRLF, `#EXTGRP`, `#KODIPROP`, `http-user-agent`/`http-referrer` y URLs de respaldo.
 3. Sanea atributos contra **inyección de líneas M3U** (CR/LF/comillas), valida esquema `http/https` y rechaza credenciales embebidas.
 4. Mapea categorías, deduplica prefiriendo HTTPS + logo, aplica topes por categoría y escribe `canales.m3u`, `config.json` y `network_security_config.xml`.
@@ -227,7 +228,7 @@ En la app, `data/M3uParser.kt` implementa la misma lógica de lectura, y `data/M
   "refreshIntervalMin": 30,
   "defaultHeaders": { "User-Agent": "Mozilla/5.0 (Linux; Android 14; MiTV)" },
   "categories": ["Canales de Chile", "Monitos", "Fútbol y Deportes", "Películas", "Series", "Música"],
-  "generator": { "generatedAt": "...", "counts": {}, "total": 126, "sha256": "..." }
+  "generator": { "generatedAt": "...", "counts": {}, "total": 125, "sha256": "..." }
 }
 ```
 
@@ -252,8 +253,8 @@ Esto actualiza **el contenido**, no el código Kotlin: si cambiamos la app habr�
 
 | Fase | Entregable | Verificación ejecutada |
 | --- | --- | --- |
-| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **17/17 OK**; generación real → 126 canales |
-| **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **12/12 OK** |
+| **0. Contenido** | `generate_playlist.py`, `canales.m3u`, `config.json`, `network_security_config.xml`, assets PNG | `python -m unittest discover -s content/tests -v` → **19/19 OK**; generación real → 125 canales |
+| **1. Datos** | `Canal`, `M3uParser`, `RemoteConfigParser`, `M3uRepository`, `NetworkMonitor`, `DeviceMode` | `./gradlew :app:testDebugUnitTest` → **13/13 OK** |
 | **2. Catálogo** | `HomeScreen`, `ChannelCard`, `Theme`, `MainActivity` | Compilación + lint sin errores |
 | **3. Reproductor** | `PlayerScreen` con cabeceras, tope por red, respaldo y `release()` | `assembleDebug` + unit tests |
 | **4. Seguridad** | Whitelist cleartext, validación de URLs/cabeceras, OSV, Lint | OSV.dev: **0 CVEs** en deps fijadas; `lintDebug` → **0 errores** |
@@ -316,11 +317,11 @@ Para instalar fuera de Play Store habilita **Instalar aplicaciones desconocidas*
 
 **Verificado automáticamente:**
 
-- [x] `canales.m3u` (126 canales, 11 nacionales al frente) y `config.json` generados y parseables
+- [x] `canales.m3u` (125 canales, 11 nacionales al frente) y `config.json` generados y parseables
 - [x] Manifiesto dual + banner + `network_security_config.xml` acotado
 - [x] Catálogo con pestañas, búsqueda, logos y foco D-Pad persistente
 - [x] Reproductor con cabeceras, tope por red, respaldo de URL y `release()`
-- [x] 16 tests Python + 11 tests Kotlin + `lintDebug` + `assembleDebug`
+- [x] 19 tests Python + 13 tests Kotlin + `lintDebug` + `assembleDebug`
 
 **Pendiente de tu entorno:**
 

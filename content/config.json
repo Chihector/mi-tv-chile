@@ -13,13 +13,14 @@
     "Música"
   ],
   "generator": {
-    "generatedAt": "2026-12-31T00:09:37+00:00",
+    "generatedAt": "2026-12-31T00:26:33+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
       "pluto": "https://iptv-org.github.io/iptv/locales/es/sources/us_pluto.m3u",
       "latam": "https://iptv-org.github.io/iptv/regions/latam.m3u",
       "hispano": "https://raw.githubusercontent.com/oscarbol09/Lista_M3U_VLC/main/canales-hispano-latino-vlc.m3u",
+      "sports": "https://iptv-org.github.io/iptv/categories/sports.m3u",
       "animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
       "movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
       "music": "https://iptv-org.github.io/iptv/categories/music.m3u"
@@ -32,10 +33,10 @@
       "Películas": 40,
       "Monitos": 35,
       "Series": 30,
-      "Fútbol y Deportes": 4,
+      "Fútbol y Deportes": 3,
       "Música": 10
     },
-    "total": 126,
-    "sha256": "398ae6d39b75e880205adeca09bc0ab6c762f6b4efc33bbb18aa1a343abfefa5"
+    "total": 125,
+    "sha256": "80a5f39af080f0b9e6672f6d3ddabc6dba632d67552b8cb03e3a0b6b288c8eca"
   }
 }

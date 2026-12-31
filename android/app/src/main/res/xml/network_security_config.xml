@@ -11,7 +11,6 @@
         <domain includeSubdomains="false">23.237.104.106</domain>
         <domain includeSubdomains="false">38.224.231.176</domain>
         <domain includeSubdomains="false">38.44.109.41</domain>
-        <domain includeSubdomains="false">45.171.64.30</domain>
         <domain includeSubdomains="false">45.70.201.81</domain>
         <domain includeSubdomains="false">tr.live.clarovtrcdn.vtrplay.com</domain>
     </domain-config>

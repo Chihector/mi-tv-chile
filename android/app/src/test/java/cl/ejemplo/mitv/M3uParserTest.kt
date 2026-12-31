@@ -128,6 +128,17 @@ class M3uParserTest {
     }
 
     @Test
+    fun elPlaylistIncluidoConservaLasCategoriasDelCatalogo() {
+        val raw = java.io.File("src/main/assets/canales.m3u").readText(Charsets.UTF_8)
+        val canales = M3uParser.parse(raw)
+
+        assertTrue(canales.count { "Películas" in it.categorias } >= 30)
+        assertTrue(canales.count { "Series" in it.categorias } >= 25)
+        assertTrue(canales.count { "Fútbol y Deportes" in it.categorias } >= 3)
+        assertTrue(canales.count { "Música" in it.categorias } >= 8)
+    }
+
+    @Test
     fun incluyeLosCanalesChilenosDelPlaylist() {
         val raw = """
             #EXTM3U

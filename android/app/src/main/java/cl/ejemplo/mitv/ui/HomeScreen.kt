@@ -27,7 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Tab
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -154,7 +154,7 @@ fun HomeScreen(
         )
         if (categorias.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            SecondaryTabRow(selectedTabIndex = tabIndex) {
+            SecondaryScrollableTabRow(selectedTabIndex = tabIndex, edgePadding = 0.dp) {
                 categorias.forEachIndexed { index, cat ->
                     Tab(
                         selected = index == tabIndex,
