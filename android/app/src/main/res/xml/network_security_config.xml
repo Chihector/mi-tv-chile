@@ -13,6 +13,7 @@
         <domain includeSubdomains="false">38.44.109.41</domain>
         <domain includeSubdomains="false">45.70.201.81</domain>
         <domain includeSubdomains="false">tr.live.clarovtrcdn.vtrplay.com</domain>
+        <domain includeSubdomains="false">tvsen7.aynascope.net</domain>
     </domain-config>
     <debug-overrides cleartextTrafficPermitted="true" />
 </network-security-config>

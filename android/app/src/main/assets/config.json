@@ -13,7 +13,7 @@
     "Música"
   ],
   "generator": {
-    "generatedAt": "2027-01-01T14:14:20+00:00",
+    "generatedAt": "2027-01-02T04:11:21+00:00",
     "sources": {
       "chile": "https://iptv-org.github.io/iptv/locales/es/countries/cl.m3u",
       "espanol": "https://iptv-org.github.io/iptv/locales/es/languages/spa.m3u",
@@ -37,6 +37,6 @@
       "Música": 10
     },
     "total": 125,
-    "sha256": "811e5cff6db9b0de2b6925058bac5a2fdf383d57b1e8583c68f520fb9175a7d5"
+    "sha256": "a0563a11fe75958d786acc81901daef4458d75884a6b15ea6f717ed92fd232aa"
   }
 }
